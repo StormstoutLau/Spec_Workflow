@@ -24,7 +24,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "1.11.0"
+VERSION = "1.11.1"
 ROOT = Path(__file__).resolve().parent
 
 # ---- 事件行 schema（DESIGN §3 十字段，写入端单点把守） ----
@@ -942,7 +942,21 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _harden_console_streams() -> None:
+    """入口编码加固（P-170 / SW-2）：保留控制台编码，只把错误策略改为 replace。
+
+    非 UTF-8 控制台（如 Windows cp936）打印不可编码字符（如 `⊆`）时不再抛
+    UnicodeEncodeError。只改 errors、不改 encoding——避免改变既有输出编码。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass  # 非 TextIOWrapper（测试捕获 / 已关闭流）——不影响主流程
+
+
 def main(argv=None) -> int:
+    _harden_console_streams()
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
@@ -1011,11 +1025,14 @@ def run_selftest() -> int:
                    "provenance": "manual:selftest", "date": "2026-10-03"}],
         "non_rework": []}, ensure_ascii=False), encoding="utf-8")
     env[REGISTRY_ENV] = str(reg_file)
+    # P-170：子进程输出强制 UTF-8（与 run_cli 的 UTF-8 解码成对——防非 UTF-8 控制台）
+    env["PYTHONIOENCODING"] = "utf-8"
     me = str(Path(__file__).resolve())
 
     def run_cli(*argv):
         return subprocess.run([sys.executable, me, *argv],
-                              capture_output=True, text=True, env=env)
+                              capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", env=env)
 
     print(f"selftest tmp dir: {tmp}")
     try:
@@ -1537,6 +1554,18 @@ def run_selftest() -> int:
         check("F71 J2 ⊆ J1 不变量（十例全例成立；原 d 类根级载体偏离已清零）",
               all(not (m2 and not m1) for _, m1, m2 in _mx)
               and all(ANCHOR_RE.match(a) for a, _, m2 in _mx if m2))
+
+        # F82: 非 UTF-8 控制台回归（P-170 / SW-2）——cp936 下打印不可编码字符不崩
+        _cp936_probe = ("import sys; sys.path.insert(0, r'%s'); import spec_runner; "
+                        "spec_runner._harden_console_streams(); print('⊆')" % ROOT)
+        p_cp936 = subprocess.run(
+            [sys.executable, "-c", _cp936_probe], capture_output=True,
+            text=True, encoding="utf-8", errors="replace",
+            env=dict(env, PYTHONIOENCODING="cp936"))
+        check("F82 非 UTF-8 控制台（cp936）不可编码字符不崩（错误策略 replace）→ exit 0",
+              p_cp936.returncode == 0
+              and "UnicodeEncodeError" not in (p_cp936.stderr or ""),
+              (p_cp936.stderr or "")[-140:])
 
         # F25-F26: git_snapshot 懒加载门控 + 精确范围（P-022 A+B，临时 git 仓实证）
         git_tmp = Path(tempfile.mkdtemp(prefix="sr_gittest_"))

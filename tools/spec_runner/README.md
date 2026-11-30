@@ -56,7 +56,7 @@ python spec_runner.py step-gate --session <sid> --legacy
 # 检索 = grep（零代码）：
 #   grep '"source": "gate"' sessions/<sid>.jsonl   # 门禁轨迹
 #   grep '"event": "decision"' sessions/<sid>.jsonl # 决策记录轨迹
-python spec_runner.py selftest   # 83 项内置自测（stdlib mock server）
+python spec_runner.py selftest   # 84 项内置自测（stdlib mock server）
 ```
 
 端点/模型/提供商运行时注入：`--endpoint/--model/--provider` 或 `SR_ENDPOINT/SR_MODEL/SR_PROVIDER` 环境变量——不硬编码。
@@ -86,6 +86,9 @@ python spec_runner.py selftest   # 83 项内置自测（stdlib mock server）
 ## 约束
 
 - Python ≥3.8，stdlib only（无第三方依赖，无供应链面）
+- **编码加固（P-170 / SW-2）**：入口 `reconfigure(errors="replace")`（保留控制台编码、只改错误策略）；
+  selftest 子进程与适配器子进程均注入 `PYTHONIOENCODING=utf-8`（与父端 UTF-8 解码成对）；cp936 控制台下
+  selftest 不再崩于 `⊆`（回归 = selftest F82）
 - adapter 开放结构：`NativeHTTPAdapter`（默认，OpenAI 兼容 API 裸调）；
   dsh SDK 为实测后升级候选（换 adapter 不动核心）
 - 与 Spec_Workflow 双向零依赖：本 runner 不内置其路径；其校验器不调用本 runner

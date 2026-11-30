@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-<<< Spec_Runner 通用接入模板 >>>  v1.0 (2026-09-07)
+<<< Spec_Runner 通用接入模板 >>>  v1.1 (2026-11-30；v1.0 = 2026-09-07)
 
 把一个项目接入 Spec_Runner（薄壳 spec 工作流执行器，P-009 方案 B）的标准样板。
 复制本文件到目标项目（如 scripts/spec_runner_adapter.py），
@@ -34,6 +34,10 @@
   code 机械映射、无 LLM 判断）、不引入依赖。事件流/CWD/端点全部由 runner 或
   本模板透传。詳见 Spec_Runner README 与 Spec_Workflow
   spec/spec-runner/SPEC_RUNNER_DESIGN.md（D1-D7）。
+
+=== 编码（P-170 / v1.1）===
+  父端按 UTF-8 解码 runner 输出；子进程 env 注入 PYTHONIOENCODING=utf-8
+  （双端一致，防非 UTF-8 控制台的反向乱码）。
 """
 
 import argparse
@@ -196,7 +200,8 @@ def _exec(cmd: list) -> int:
     print("+", " ".join(cmd))
     try:
         proc = subprocess.run(cmd, cwd=DEFAULT_CWD, text=True,
-                              encoding="utf-8", errors="replace")
+                              encoding="utf-8", errors="replace",
+                              env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     except FileNotFoundError:
         print(f"exec: 找不到 {cmd[1]}——请检查 RUNNER 配置", file=sys.stderr)
         return 127
