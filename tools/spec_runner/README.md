@@ -2,11 +2,14 @@
 
 薄壳 spec 工作流 runner——Spec_Workflow P-009 方案 B 的执行器（stdlib only，零框架依赖，Python ≥3.8）。
 
-> **P-019 归巢注（2026-09-08）**: 本 runner 原为独立仓库 `F:\Spec_Runner`（commit 4ea703d→71c7ae6 共 5 个），
-> 经 P-019 调研（RESEARCH v1.1 A6 实证：外仓无 remote/全 commit 服务本仓，D1「独立生命周期」论据弱化）
-> 用户裁决并入本仓 `tools/spec_runner/`——单仓管理便利 + 事件流证据（E1）与 M7 账本同仓可读。
-> 外仓 `F:\Spec_Runner` 冻结为历史存档。设计规格：
-> `spec/spec-runner/SPEC_RUNNER_DESIGN.md`（D1-D7）；归巢设计：`spec/spec-runner-homing/SPEC_RUNNER_HOMING_DESIGN.md`（D1-D4）。
+> **真值归属与冻结（U-1 裁决 2026-11-30 / P-169；执行 P-172）**: 本仓 `tools/spec_runner/` = **唯一真值**；
+> 外仓 `F:\Spec_Runner` = **只读历史存档（FREEZE）**——v1.0.0 / HEAD `340be827` / 52 session 保留 /
+> **不接收新 session** / 不删除。旧入口仅保留**弃用指针**（迁移窗）：下游须改用本仓 runner 并
+> **钉住版本 ≥ 1.11.1**（含 `step-gate` / `verify-anchor` 与编码加固；本仓 pin commit `aedd226`）。
+> 迁移清单（U-3）见 [MIGRATION.md](../../spec/spec-runner-dual-source-archive/MIGRATION.md)；
+> 执行记录见 [IMPLEMENTATION.md](../../spec/spec-runner-dual-source-archive/IMPLEMENTATION.md)。
+> 沿革：原独立仓库（commit 4ea703d→71c7ae6 共 5 个）经 P-019 归巢并入本仓。
+> 设计规格：`spec/spec-runner/SPEC_RUNNER_DESIGN.md`（D1-D7）；归巢设计：`spec/spec-runner-homing/SPEC_RUNNER_HOMING_DESIGN.md`（D1-D4）。
 
 ## 定位
 
@@ -56,7 +59,7 @@ python spec_runner.py step-gate --session <sid> --legacy
 # 检索 = grep（零代码）：
 #   grep '"source": "gate"' sessions/<sid>.jsonl   # 门禁轨迹
 #   grep '"event": "decision"' sessions/<sid>.jsonl # 决策记录轨迹
-python spec_runner.py selftest   # 83 项内置自测（stdlib mock server）
+python spec_runner.py selftest   # 84 项内置自测（stdlib mock server）
 ```
 
 端点/模型/提供商运行时注入：`--endpoint/--model/--provider` 或 `SR_ENDPOINT/SR_MODEL/SR_PROVIDER` 环境变量——不硬编码。
@@ -86,6 +89,9 @@ python spec_runner.py selftest   # 83 项内置自测（stdlib mock server）
 ## 约束
 
 - Python ≥3.8，stdlib only（无第三方依赖，无供应链面）
+- **编码加固（P-170 / SW-2）**：入口 `reconfigure(errors="replace")`（保留控制台编码、只改错误策略）；
+  selftest 子进程与适配器子进程均注入 `PYTHONIOENCODING=utf-8`（与父端 UTF-8 解码成对）；cp936 控制台下
+  selftest 不再崩于 `⊆`（回归 = selftest F82）
 - adapter 开放结构：`NativeHTTPAdapter`（默认，OpenAI 兼容 API 裸调）；
   dsh SDK 为实测后升级候选（换 adapter 不动核心）
 - 与 Spec_Workflow 双向零依赖：本 runner 不内置其路径；其校验器不调用本 runner
@@ -112,6 +118,11 @@ python scripts/spec_runner_adapter.py dry-run gate unit-tests  # 预览命令不
 要点：模板是编排壳（不复制 runner 逻辑、不改 gate 语义、不引入依赖）；session 自动
 按 `{PREFIX}-{name}-{yyyymmdd}` 命名；`gate` 可嵌套进项目自己的 pre-commit/CI
 （exit 透传）。CWD 默认 = 模板所在目录的父目录（常见 `scripts/` 布局）。
+
+> **P-172（SW-1 批）**: 通用模板 **v1.2** / 自举成品 **v1.3** 起——① `RUNNER` 默认为
+> `<SPEC_RUNNER_DIR>` 占位，未配置即 **fail-fast（exit 2 + 指引）**；② 支持 `step-gate` /
+> `verify-anchor` 透传（决策管线能力缺口闭合）；③ 配置为旧仓 `F:\Spec_Runner` 时输出
+> **弃用告警**（stderr，非阻断）；④ 清理 examples 旧事件流路径注释。
 
 ### 具体接入示例
 
