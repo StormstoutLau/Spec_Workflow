@@ -4,8 +4,8 @@
 
 id: decision-record-pilot-P1-EVIDENCE-PACK
 type: design
-version: 1.1
-status: in-review
+version: 1.2
+status: verified
 date: 2026-11-23
 depends: [decision-record-pilot-DESIGN, decision-model-borrowing-RESEARCH]
 upstream: null
@@ -13,7 +13,7 @@ upstream: null
 ---
 
 > **用途**: P-166 §17 / C-13「阶段调研证据包」在 P1 记录层的实例。
-> **状态**: in-review（2026-11-23 填充；§8 自检通过；**独立复核未做**）。
+> **状态**: verified（2026-11-30 收口；2026-11-23 填充；§8 四条判据通过**自检口径**，独立复核仍未做）。
 > **结论**: **通过**（四条收口判据满足；见 §8）。
 > **边界**: 只覆盖 P1 记录形态；不覆盖 P2 模型行为；所有外部读数日期 = 2026-11-23。
 
