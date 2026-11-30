@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-<<< Spec_Runner 通用接入模板 >>>  v1.2 (2026-11-30；v1.1 = 2026-09-08)
+<<< Spec_Runner 通用接入模板 >>>  v1.3 (2026-11-30；v1.2 = 2026-11-30 编码加固；v1.1 = 2026-09-08)
 
 把一个项目接入 Spec_Runner（薄壳 spec 工作流执行器，P-009 方案 B）的标准样板。
 复制本文件到目标项目（如 scripts/spec_runner_adapter.py），
@@ -10,7 +10,7 @@
 =================================================================
 本文件 = 「具体接入示例」——以 Spec_Workflow 自身自举的成品副本：
   · PREFIX = "specwf"          → session 前缀（如 specwf-dc-validator-YYYYMMDD）
-  · CWD    = F:\Spec_Workflow  → gate 在方法论文档仓根执行
+  · CWD    = F:\\Spec_Workflow  → gate 在方法论文档仓根执行
   · GATES  = Spec_Workflow 三校验器 + pre-commit（P-007/P-011/P-014 落地件）
 其他项目接入时：复制 templates/spec_runner_adapter.py（未配置版），
 照本文件改 RUNNER / PREFIX / CWD / GATES 即可。
@@ -38,7 +38,7 @@
   python templates/examples/spec_workflow_adapter.py gates
   python templates/examples/spec_workflow_adapter.py dry-run gate dc-validator
   python templates/examples/spec_workflow_adapter.py gate dc-validator
-      # → 事件流: F:\Spec_Runner\sessions\specwf-dc-validator-20260907.jsonl
+      # → 事件流: <repo>/tools/spec_runner/sessions/specwf-dc-validator-<yyyymmdd>.jsonl
   python templates/examples/spec_workflow_adapter.py gate pre-commit
       # → 四件套门禁（三校验器 + pre-commit）作为审查轮 E1 取证入流
 
@@ -75,7 +75,14 @@ from pathlib import Path
 # ============================================================
 
 # Spec_Runner 执行器路径（P-019 归巢：现位于本仓 tools/spec_runner/，不再指向外仓）
+# 旧独立仓 F:\Spec_Runner 已 FREEZE（只读存档 / v1.0.0）——配置为旧路径会触发弃用告警
 RUNNER = r"F:\Spec_Workflow\tools\spec_runner\spec_runner.py"
+
+# 下游版本钉住：最低 1.11.1（含 step-gate / verify-anchor 与编码加固）
+MIN_RUNNER_VERSION = "1.11.1"
+
+# 旧入口（仅用于弃用告警识别，不参与执行）
+LEGACY_RUNNER_DIR = r"F:\Spec_Runner"
 
 # 项目标识——session 命名前缀；建议用项目短名（小写字母/数字/连字符）
 PREFIX = "specwf"
@@ -117,6 +124,32 @@ def _runner_cmd() -> list:
 
 def _session_for(name: str) -> str:
     return f"{PREFIX}-{name}-{datetime.now():%Y%m%d}"
+
+
+def _require_runner() -> None:
+    """fail-fast（C-3）：占位未配置 / 文件不存在 ⇒ exit 2，避免静默跑错 runner。"""
+    if "<SPEC_RUNNER_DIR>" in RUNNER:
+        print("adapter: RUNNER 未配置——请改成本仓 tools/spec_runner/spec_runner.py"
+              f"（≥{MIN_RUNNER_VERSION}）；旧仓 F:\\Spec_Runner 已 FREEZE", file=sys.stderr)
+        sys.exit(2)
+    if not Path(RUNNER).is_file():
+        print(f"adapter: 找不到 runner: {RUNNER}——请检查 RUNNER 配置"
+              f"（最低版本 {MIN_RUNNER_VERSION}）", file=sys.stderr)
+        sys.exit(2)
+
+
+def _warn_if_legacy() -> None:
+    """旧入口弃用告警（C-8 迁移窗）：仅 stderr 提示，不阻断执行。"""
+    try:
+        target = os.path.normcase(os.path.abspath(RUNNER))
+        legacy = os.path.normcase(os.path.abspath(
+            os.path.join(LEGACY_RUNNER_DIR, "spec_runner.py")))
+    except OSError:
+        return
+    if target == legacy:
+        print("adapter: [deprecated] RUNNER 指向旧独立仓 F:\\Spec_Runner（已 FREEZE / v1.0.0）"
+              "——请迁移到 <Spec_Workflow>/tools/spec_runner/spec_runner.py"
+              f"（≥{MIN_RUNNER_VERSION}）", file=sys.stderr)
 
 
 def _build_gate_cmd(args, name: str) -> list:
@@ -178,22 +211,44 @@ def _run(argv_override=None) -> int:
     f.add_argument("--seq", type=int, required=True, dest="seq_from")
     f.add_argument("--new", required=True)
 
+    sg = sub.add_parser("step-gate", help="透传 runner step-gate（决策链校验）")
+    sg.add_argument("inner", nargs=argparse.REMAINDER,
+                    help="如: step-gate --session S --expect research design")
+
+    va = sub.add_parser("verify-anchor", help="透传 runner verify-anchor（锚点取证，只读）")
+    va.add_argument("inner", nargs=argparse.REMAINDER,
+                    help="如: verify-anchor --session S")
+
     sub.add_parser("probe", help="接入自检（一个 echo 探针 gate）")
 
     d = sub.add_parser("dry-run", help="打印将执行的命令，不实际运行")
     d.add_argument("inner", nargs=argparse.REMAINDER,
                    help="如: dry-run gate unit-tests / dry-run gates")
 
-    args = p.parse_args(argv_override)
+    raw = list(argv_override) if argv_override is not None else sys.argv[1:]
 
-    # dry-run：先重入解析内层参数，打印命令
-    if args.cmd == "dry-run":
-        inner = args.inner or ["gates"]
-        inner_argv = inner[1:] if inner[0] == "--" else inner
-        inner_args = p.parse_args(inner_argv)
-        cmd = _action_cmd(inner_args)
-        print("DRY-RUN:", " ".join(cmd))
+    # 决策管线两命令与 dry-run 在 argparse 前分流：
+    # REMAINDER 无法承载 --session 等选项（argparse 会先当未知 optional 报错）。
+    if raw and raw[0] in ("step-gate", "verify-anchor"):
+        return _exec([*_runner_cmd(), *raw])
+
+    if raw and raw[0] == "dry-run":
+        inner = raw[1:]
+        if inner and inner[0] == "--":
+            inner = inner[1:]
+        if not inner:
+            print("DRY-RUN:", "(列出 GATES 表)")
+            return 0
+        _require_runner()
+        _warn_if_legacy()
+        if inner[0] in ("step-gate", "verify-anchor"):
+            print("DRY-RUN:", " ".join([*_runner_cmd(), *inner]))
+            return 0
+        inner_args = p.parse_args(inner)
+        print("DRY-RUN:", " ".join(_action_cmd(inner_args)))
         return 0
+
+    args = p.parse_args(raw)
 
     if args.cmd == "gates":
         print("\n".join(f"{k:20s} {v}" for k, v in GATES.items()))
@@ -225,6 +280,8 @@ def _exec_run(args) -> int:
 
 
 def _exec(cmd: list) -> int:
+    _require_runner()
+    _warn_if_legacy()
     print("+", " ".join(cmd))
     try:
         proc = subprocess.run(cmd, cwd=DEFAULT_CWD, text=True,
