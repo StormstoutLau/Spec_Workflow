@@ -1,9 +1,9 @@
 ---
 id: doc-contract-refactor
 type: design
-version: 1.9.1
+version: 1.9.2
 status: verified
-date: 2026-10-21
+date: 2026-12-04
 depends: [SPEC-PROCESS, ADR-0004, ADR-0005, ADR-0006, ADR-0007, DIS-007, FWK-ASSERTION]
 upstream: null
 ---
@@ -31,6 +31,7 @@ upstream: null
 | v1.8 | 2026-09-29 | §1 新增 **DC2.1 任务状态词表（+「来源」列）**——把**任务粒度状态**词表从 `PROGRESS` L3 载体声明上提到契约面（与 DC2 **type 主轴轴正交**的独立子块）；重申词表四取值**零改动**（`pending / in-progress / blocked / done`），仅**新增「来源」列**（执行态可派生 → 「机器派生」；决策态不可派生 → 「人工」）；§1 增设轴正交消歧注；`docs/PROGRESS.md` L3 声明**改指向 DC2.1**（单一权威）。**零代码、零词表取值变更**（DC1 零改动） | [P-042 v1.8 状态归属契约 Layer-0](../project-console/DESIGN.md) D16（C-20）+ [RESEARCH §7.13](../project-console/RESEARCH.md) |
 | v1.9 | 2026-10-20 | §1 新增 **DC5 版本引用一致性**（六条判据：收窄判据面 / 两种版本写法 / front-matter 为真值源 / 不判定面 / 全仓扫描面 / P2 等级）；§1 标题改口径 `DC1-DC4` → `DC1-DC5`；**边界显式声明** = `CODE_WIKI` §2.1 树 / §9 索引 / `PROGRESS` 汇总行仍属 Layer-0。机械承载 = `dc_validator` **M6** + selftest **F27-F33**；存量全仓 **0 违规** | P-105 全量回写审计（18 处中 9 处属本类）+ 用户指令「按方案 B 执行，开启最小门禁」 |
 | v1.9.1 | 2026-10-21 | §1 DC1 补「**位置约定**」注：front-matter 围栏**允许位于前 10 行**（存量多为 H1 标题后置形态），`dc_validator` M2 以 `FM_WINDOW = 10` 识别；**显式声明其非标准性与代价**（Jekyll / Hugo / Obsidian 等通用工具要求围栏位于第 1 行；本仓元数据仅由 `dc_validator` 消费）。**DC1 七字段零改动、零代码** | P-109（外部评审 LOW-2 处置）+ P-105 实证「本仓 front-matter 多在 H1 之后」 |
+| v1.9.2 | 2026-12-04 | **P-173 补回流**：① DC1 增**适用范围注**——七字段强制面仅覆盖 `spec/<feature>/` 新文档，存量 `docs/**` 不追溯，`dc_validator` M2 对无 front-matter 文件保持 `skip`；② DC3 增**本地留存 / 仓库外引用注**——允许本地路径作 provenance，按现有四档标注（优先档 4），断链属有意取舍，正文须给可独立理解结论。**零字段改动、零新增档位、零代码** | Cpp_Hub `a003d98`（2026-10-17）3 条惯例中的 #6/#7 + P-173 RESEARCH |
 
 ---
 
@@ -55,6 +56,8 @@ upstream: null
 | `upstream`（P2-4 新增） | **上游权威源声明** | 解决 Cpp_Hub 双份框架并存：本仓库份为权威源时置 `null`；为迁移副本时置源路径。DIS-007 与 FWK-ASSERTION 因源项目有同名文件，**必须**显式声明 |
 
 > **位置约定（P-109 补注，v1.9.1）**: front-matter 围栏**允许位于文件前 10 行内**（本仓存量多为 `# H1` 标题后置形态，围栏自第 3 行起），`dc_validator` M2 以 `FM_WINDOW = 10` 扫描前 10 行识别。**这是非标准 YAML front-matter 形态**——Jekyll / Hugo / Obsidian 等通用工具要求围栏位于文件第 1 行；本仓保留标题后置的原因 = 存量文档均以 H1 开头，批量前移会改动全仓文档且无功能收益。**代价** = 通用工具不识别本仓 front-matter，元数据仅由 `dc_validator` 消费；新建文档沿用标题后置形态以保持全仓一致。
+
+> **适用范围（P-173 补注，v1.9.2）**: 上表「每份文档」指**每份需要进入 DC 契约面的文档**；自本注起，DC1 七字段的**强制面**仅覆盖 `spec/<feature>/` 下的**新** feature 文档。存量 `docs/**`（含 `PROGRESS.md` / `CONSOLE.md` / `M7_EVIDENCE_LOG.md` 等无 front-matter 载体）为历史遗留，**不追溯回填**；`dc_validator` M2 对无 front-matter 文件保持 `skip`（不报违规）。新增文档若需进入 DC 契约面，须自行声明七字段；**本注不改字段、不改词表、不改校验器**。已有 front-matter 的文档仍按七字段校验。
 
 ### DC2. 状态词表（type 主轴；`design` 内按文档类别二档——v1.6 消歧）
 
@@ -103,6 +106,8 @@ upstream: null
 | 2 源项目可解析 | `[源项目·<path>]` | 探针已实证存在者（如 Cpp_Hub/docs/research/PHASE7C_RESEARCH.md、DIS-001~006） |
 | 3 真悬空 | `[外部·未随迁]` | 三处零命中实证者（ADR-0001~0003、META_AUDIT_*.md） |
 | 4 **本地工具**（P2-3 新增） | `[本地工具·仓库外]` | `scripts/assertion_audit.py`（本地 scripts/ 惯例，不进库） |
+
+> **本地留存 / 仓库外引用注（P-173 补注，v1.9.2）**: 受控文档**允许**以本地留存路径（仓库外 / `.gitignore` 排除的研究资产）作为 provenance。此类引用按上表四档标注，**优先档 4**（`[本地工具·仓库外]`）或档 2（`[源项目·<path>]`）；链接文本的档位前缀是 `dc_validator` M5 的**既有豁免面**（`TIER_PREFIXES`），故必须保留前缀。该链接在远端呈现**断链属有意取舍**（本地资产不入库优先于链接完整性），**前提是已按档标注**；引用方须在正文同时给出**可独立理解的关键结论**，不得只写「见某本地路径」。**适用范围仅新文档**，存量未标注引用不追溯；**不新增第 5 档、不改 M5 判据**。本地路径优先用档位标注或行内代码承载，避免以 markdown 相对链接指向不存在的仓内路径。
 
 ### DC4. 编号命名空间登记（ADR-0007 附录承载）
 
