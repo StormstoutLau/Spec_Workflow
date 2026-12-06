@@ -38,6 +38,7 @@
 | 主题 | 权威源 |
 |------|--------|
 | 流程宪法（10 步 + Review 规则） | [SPEC_PROCESS.md](SPEC_PROCESS.md) |
+| 规则 → 门禁承载映射（P-184） | [SPEC_PROCESS.md](SPEC_PROCESS.md) §规则登记 |
 | 知识库 / 索引 / 版本 | [CODE_WIKI.md](CODE_WIKI.md) |
 | 断言分级框架（A/B/C + E1-E5） | [docs/ASSERTION_EVIDENCE_FRAMEWORK.md](docs/ASSERTION_EVIDENCE_FRAMEWORK.md) |
 | 证据账本 | [docs/M7_EVIDENCE_LOG.md](docs/M7_EVIDENCE_LOG.md) |
