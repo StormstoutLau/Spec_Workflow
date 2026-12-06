@@ -59,7 +59,9 @@ BATCH_BINDING_MIN_P = 129
 EVIDENCE_MIN_P = 137
 DOC_DIGEST_ALGO = "sha256"
 # P0-1（P-179）：判档 × 路径一致性。命中以下路径而 P 行事项声明 T3 ⇒ exit 1。
-GATE_PATHS = ("scripts/**", "SPEC_PROCESS.md", "spec/doc-contract/PLAN.md",
+# P2-17 选项 A（P-182）：`SPEC_PROCESS.md` 移出路径集——散文修订属 Layer-0 / T3；
+# 修改 RULE-1~6 或 DC4 rules 块仍由 SPEC_PROCESS 强制升级条款（第 2 条）判 T1。
+GATE_PATHS = ("scripts/**", "spec/doc-contract/PLAN.md",
               ".pre-commit-config.yaml", ".github/workflows/**")
 
 
