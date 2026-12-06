@@ -1,7 +1,7 @@
 ---
 id: framework-deep-review-DEEP-REVIEW-20261206
 type: design
-version: 1.2
+version: 1.3
 status: in-review
 date: 2026-12-06
 depends: [framework-deep-review-RESEARCH, framework-deep-review-DESIGN, SPEC-PROCESS]
@@ -201,7 +201,7 @@ upstream: [P-175]
 - **持久性 / 重试为第一需求时**（长时任务、跨天批次）: Temporal 更强，但状态图表达力弱于 LangGraph，且引入运维成本。
 - **保持极简**: `asyncio` + Pydantic 手写状态机也可，代价是自建检查点与中断。
 - **不建议**为「多 agent 角色扮演」选 CrewAI / AutoGen：本仓核心不是角色协作，而是**确定性门禁 + 证据链**，角色扮演框架会削弱可审计性。
-- **Orca（认知边界）**: 未获得可靠资料，无法给出针对性映射。若其定位为编排引擎，按 §3.2 的 1/2/3 判据评估；若为多 agent 协作层，重点评估第 2 条（能否表达确定性节点）与第 5 条（能否导出等价事件流）。
+- **Orca（定位已完成，阻塞解除；详见 [EXTERNAL_BENCHMARK_20261206.md](EXTERNAL_BENCHMARK_20261206.md) §6）**: 「Orca」有两个不相关对象——**Orca (stablyai/orca)** 是开源 ADE / 多 agent 编排**宿主**（30+ CLI agent 各在自己的 git worktree 并行、coordinator 分派 worker、MIT），**不提供确定性门禁语义**；**ORCA (arXiv 2508.21304, CHI 2026 EA)** 是关系数据库因果分析的**领域多 agent 应用**，其自身论文把 LangGraph / AutoGen / CrewAI 列为「框架」。**裁决 = ①「推广至 Orca」是层级错配的提问（本仓是治理层、Orca 是执行宿主层，不竞争）；② Orca 不作迁移目标；③ 可组合点 = `orca worktree create` 替代盲审手工建 worktree / 消费本仓 CI 结果 / 本仓事件流作跨 agent 审计层——均为**可选集成**而非迁移。若要「非 git 状态编排」，Orca 不适用（它围绕 worktree 设计），回到 LangGraph / Temporal 评估。
 
 ### 3.4 三阶段迁移路径（风险递增）
 
@@ -244,8 +244,8 @@ upstream: [P-175]
 | P2-6 / P2-7 / P2-9 / P2-10 | 待立批 | P2-6 与 P1-6 同源，建议合并；P2-9 扩语义面（+`--require-gate` 无新鲜度）已并入批1 |
 | P3-9 ~ P3-11 | 待立批 | 推广前置，非本仓紧迫项 |
 | **P2-11 ~ P2-14 / P3-12**（C 类新增） | **已入册（2026-12-06）** | P2-11 规则拦截记录 0/6 / P2-12 gate 0 fail 证据面偏绿 / P2-13 hook 触发面缺口 / P2-14 M7 中断 43 天 / P3-12 宪法自体积声明漂移；**P3-12 归批0，其余归批1** |
-| 外部对照调研 | **缺失** | 未检索 spec-kit / Kiro / Cursor rules / Aider 的门禁与档位做法；§3 选型缺外部锚点 |
-| Orca 对齐 | **阻塞** | 缺可靠资料，需用户提供定位说明；**阻塞解除前 §3 不应作为决策依据** |
+| 外部对照调研 | **已完成（2026-12-06）** | [EXTERNAL_BENCHMARK_20261206.md](EXTERNAL_BENCHMARK_20261206.md)：Spec Kit / Kiro / Cursor Rules / Aider / Orca(ADE) / ORCA(论文) 六对象 × 八维对照；**净结论 = 本仓「规则编译为校验器 + 档位 + 证据纪律」在六对象中无等价物**（仅 Aider 有机械门禁但粒度是单次编辑）；五点借鉴（B-1~B-5）与三点不借鉴 |
+| Orca 对齐 | **阻塞解除（2026-12-06）** | 详见 [EXTERNAL_BENCHMARK §6](EXTERNAL_BENCHMARK_20261206.md)：两个 Orca 均非通用编排引擎 ⇒ **不作迁移目标**；Orca (stablyai) 可作执行宿主（可选集成，条件触发）；「推广至 Orca」为层级错配提问 |
 | 盲审 | **已完成（2026-12-06）** | 首次盲审 + 对账已执行（[BLIND_REVIEW_RECONCILIATION.md](BLIND_REVIEW_RECONCILIATION.md)）：A 类 6 条交叉验证既有核心判断；C 类 5 条新发现（已入册 P2-11~P2-14 / P3-12）；B 类 2 处定级分歧**已裁决**（P1-4 降 P2 / P1-5 维持并补计数）；1 例盲审判据被对账证伪 |
 
 ### 5.1 裁定落档（2026-12-06，用户裁决四项）
