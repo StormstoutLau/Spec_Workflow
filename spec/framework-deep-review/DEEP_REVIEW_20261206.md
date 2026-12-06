@@ -1,7 +1,7 @@
 ---
 id: framework-deep-review-DEEP-REVIEW-20261206
 type: design
-version: 1.7
+version: 1.8
 status: in-review
 date: 2026-12-06
 depends: [framework-deep-review-RESEARCH, framework-deep-review-DESIGN, SPEC-PROCESS]
@@ -268,13 +268,15 @@ upstream: [P-175]
 
 **若只做一件事：P1-6**——它是唯一已越过物理边界的问题。
 
+> **2026-12-06 P-183 注**：本节保留 P-175 时点判断，不改写。**P1-6 ①② 已由 P-178 实施**（受约束拆行 + 归档分片，体量回落阈值内；P-182 已机械化阈值判定）；**③ 执行态派生 + session 索引留 Phase 2 条件触发**。P1-3 / P1-7 / P1-5 / P0-1 / P1-2 的状态见 §5。
+
 ---
 
 ## 5. 未决与后续
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| **P1-6 状态载体体积**（原 P2-8） | **待立批（最高优先）** | PROGRESS+CODE_WIKI ≈ 275K tokens 越过单窗口；需改 `PROGRESS.md` / `CODE_WIKI.md` 结构 + `console_gen` ⇒ 触 `scripts/` ⇒ T1 |
+| **P1-6 状态载体体积**（原 P2-8） | **①② 已实施（P-178）；③ 留 Phase 2** | ① 受约束拆行 + ② 归档分片停止规则已落地（PROGRESS 主行 ≤500 字符、167 done 行迁归档、CODE_WIKI 143 banner + 11 超长行迁 wiki-history；体量 PROGRESS 62,069 B / CODE_WIKI 158,425 B < 250 KB）；P-182 已把阈值判定机械化（`repo_stats` `rs-size`）；**③ 执行态派生（结构化侧车 / session 索引）留 Phase 2 条件触发** |
 | P1-3 人工入口 fail-closed | **已实施（P-179）** | `--base` 空 files ⇒ exit 2；CI 侧不受影响 |
 | P1-7 本地模式 INDEX 陷阱 | **已实施（P-179）** | 见 §6.2；本地 `new` 改读 WORKTREE |
 | P1-2（原 P0-2）非四文档产物完整性绑定 | **已实施（P-179）** | digest 扩到 feature 目录全部 `*.md` + session-progress 豁免声明 |
@@ -304,8 +306,9 @@ upstream: [P-175]
 | **批1.5 收尾** | **已完成（P-180）** | P1-4「已并入批1」误称订正（未实施）/ P1-8 只前向生效摘要入 AGENTS.md / P2-10 锚点纪律入 AGENTS.md；纯文档 T3，零代码零门禁 |
 | **批1.6 登记** | **已完成（P-181）** | P2-17 入册（§2 条目 + §5 表「待裁决」）/ 回扫 [BLIND_REVIEW_RECONCILIATION](BLIND_REVIEW_RECONCILIATION.md) 两处「并入批1」误称 / P1-4 实证欠账显式标注；纯文档 T3，登记不实施 |
 | **批3 实施** | **已完成（P-182）** | 三项：① `repo_stats` 体积/最长行阈值机械化（`stats.size_policy`，超阈 P2 / exit 1；F25~F28）；② P2-17 选项 A（`GATE_PATHS` 移除 `SPEC_PROCESS.md` + 规则文本同步）；③ P1-4 补实证（232 文件 / 1138 行 / 0 重复 seq / 0 坏 JSON，零实例不实施锁）；四文档见 [spec/gate-scope](../gate-scope/DESIGN.md) |
+| **批4 登记闭环** | **已完成（P-183）** | P1-6 状态订正：§5 表「待立批（最高优先）」→「①② 已实施（P-178）；③ 留 Phase 2」；§4 增 P-183 注（保留 P-175 判断不改写）；§5.1 优先级序列同步；纯文档 T3，零代码零门禁 |
 
-**优先级序列（裁定后）**: 批0（停损）→ **P1-6（批2，最高优先，盲审唯一 S2）** ∥ 批1（门禁加固 9 条）→ Phase 2（条件触发）。
+**优先级序列（裁定后）**: 批0（停损）→ **P1-6 ①②（批2，已实施 P-178）** ∥ 批1（门禁加固 9 条，已实施 P-179）→ 批3（体积阈值机械化 + P2-17，已实施 P-182）→ Phase 2（条件触发：P1-6 ③ / P1-4 锁 / P2-6 / P2-7）。
 
 **本批（P-175）只做落档与裁定，不做实施**——任何修复项立批时须重新判档（批1 / 批2 全部触 `scripts/` 或 `.pre-commit-config.yaml` ⇒ Layer-1 ⇒ 强制 T1，与本文档的 T3 档位不同）。
 
