@@ -1,7 +1,7 @@
 ---
 id: framework-deep-review-DEEP-REVIEW-20261206
 type: design
-version: 1.6
+version: 1.7
 status: in-review
 date: 2026-12-06
 depends: [framework-deep-review-RESEARCH, framework-deep-review-DESIGN, SPEC-PROCESS]
@@ -206,12 +206,12 @@ upstream: [P-175]
 - **后果**: 阈值以「规则常量」名义成文但依据不可核验 ⇒ 与「声明 = 重数 / 证据绑定」核心纪律相悖；不实引用污染证据链。
 - **改进（已裁决）**: 补依据；经核验两项均无可核验来源 ⇒ 按诚实纪律降级为「**经验常量（待校准）**」：删去 token-窗口估算作为依据、删去不实 P-167 引用，数值不变，标注「待 ≥3 归档批实践后校准」；session a 本体不改（append-only），订正注记于本条目与 PROGRESS。归**批0-E（T3）**。**已实施（P-176 批0-E，2026-12-06）**：`SPEC_PROCESS.md` v1.7.5 阈值段标题与正文已降级「经验常量（待校准）」，删 token-窗口估算，并写入不实 P-167 引用的撤销注记；数值不变。
 
-### P2-17 `GATE_PATHS` 含 `SPEC_PROCESS.md` 与判档路径集层位冲突（P-180 收尾旁注，S3）
+### P2-17 `GATE_PATHS` 含 `SPEC_PROCESS.md` 与判档路径集层位冲突（P-180 收尾旁注，S3）——**已实施（P-182，选项 A）**
 
 - **判定**: 规则级文本冲突（P-179 实施的副作用；机制成立、无实际实例 ⇒ 防御加固）。
 - **依据**: `scripts/step_enforce.py` 的 `GATE_PATHS` 含 `SPEC_PROCESS.md`（按 §2 P0-1 改进原文列举）；而 `SPEC_PROCESS.md` L561 的判档路径集**不含** `SPEC_PROCESS.md`——散文修订属 Layer-0 ⇒ T3。二者叠加：任何「只改 SPEC_PROCESS 散文」的批次声明 T3 会被 `_verify_tier` exit 1（`changed ∩ GATE_PATHS` 非空）；声明 T1 则与 L561 不符。P-180 因此**回避**改 SPEC_PROCESS（P1-8 摘要落 AGENTS.md）。**修复本身无论选哪边都 ≥T1**：改 `GATE_PATHS` 触 `scripts/`；改 L561 触 SPEC_PROCESS 且被自家门禁判 T1。
 - **后果**: ① 后续「一行散文订正」（先例 P-176 / P-177 均为 T3）被迫走 T1 全套（四文档 + 8 道 Review）；② 或诱导 agent 绕道不改规则文档 / 过度声明 T1——两者都与 P2-6（反漂移）目标相反；③ 门禁的「档位」语义在规则层与执行层不一致，判档正当性依赖未成文解释（与 P1-9 同形）。
-- **改进（候选，待裁决）**: 二选一并显式写入规则层——**A. 收窄 `GATE_PATHS`**：移除 `SPEC_PROCESS.md`（保留 `spec/doc-contract/PLAN.md` / `scripts/**` / `.pre-commit-config.yaml` / `.github/workflows/**`），SPEC_PROCESS 仍由强制升级条款判（RULE-1~6 / DC4 rules 块必 T1，其余散文 T3）；**B. 明确「SPEC_PROCESS 一律 T1」**：把 `SPEC_PROCESS.md` 纳入 L561 判档路径集，并同步 L562 的 T3 清单。两者均触 Layer-1 ⇒ 修复批必为 **T1**；只前向生效，不追溯历史。
+- **改进（候选，待裁决）**: 二选一并显式写入规则层——**A. 收窄 `GATE_PATHS`**：移除 `SPEC_PROCESS.md`（保留 `spec/doc-contract/PLAN.md` / `scripts/**` / `.pre-commit-config.yaml` / `.github/workflows/**`），SPEC_PROCESS 仍由强制升级条款判（RULE-1~6 / DC4 rules 块必 T1，其余散文 T3）；**B. 明确「SPEC_PROCESS 一律 T1」**：把 `SPEC_PROCESS.md` 纳入 L561 判档路径集，并同步 L562 的 T3 清单。两者均触 Layer-1 ⇒ 修复批必为 **T1**；只前向生效，不追溯历史。**已实施（P-182 批3，选项 A）**：`SPEC_PROCESS.md` v1.7.7 判档规则第 1 条已写明「`SPEC_PROCESS.md` 不在 Layer-1 路径集内，散文订正 = T3；触 RULE-1~6 / DC4 rules 块仍强制 T1」，`step_enforce.GATE_PATHS` 同步移除 `SPEC_PROCESS.md`；`SPEC_PROCESS` 两处「归批1 / 批2」承诺（§状态载体体积与归档触发 背景与边界）同步订正为「已机械化（P-182）」。
 
 ---
 
@@ -279,11 +279,11 @@ upstream: [P-175]
 | P1-7 本地模式 INDEX 陷阱 | **已实施（P-179）** | 见 §6.2；本地 `new` 改读 WORKTREE |
 | P1-2（原 P0-2）非四文档产物完整性绑定 | **已实施（P-179）** | digest 扩到 feature 目录全部 `*.md` + session-progress 豁免声明 |
 | **P0-1 档位门禁** | **已实施（P-179，防御加固）** | 历史零越档（§2 P0-1 订正框）；T3 + 门禁路径 ⇒ exit 1；**只前向生效**，历史批次不追溯 |
-| P1-4 并发锁 | **未实施（P-180 订正：批1 范围 9 条不含 P1-4）** | 触 `tools/spec_runner/**` ⇒ Layer-1 ⇒ T1；零实际并发写坏实例；原「已并入批1」为**误称**（批1 实施九条无并发锁，`spec_runner` 无锁实现）；留待真实并发 / 长时任务出现时实施（Phase 2 条件）；§7.2 实证检验（真实并发发生率 / 未察觉篡改）**未做**——P-181 登记为欠账 |
+| P1-4 并发锁 | **未实施（P-182 实证后按 §7.2 暂缓）** | 触 `tools/spec_runner/**` ⇒ Layer-1 ⇒ T1；**实证已完成（P-182）**：全 `tools/spec_runner/sessions/*.jsonl` 扫描 = **232 文件 / 1138 行 / 0 重复 seq / 0 坏 JSON**，`spec_runner` 无任何锁实现；零实际并发写坏实例 ⇒ 按 §7.2「零实例不实施」暂缓，留待真实并发 / 长时任务出现时实施（Phase 2 条件） |
 | P1-5 盲审改造 | **已部分落地（本批）** | rubric + 首次盲审 + 对账已完成（见 [BLIND_REVIEW_RUBRIC.md](BLIND_REVIEW_RUBRIC.md) v1.1 / [BLIND_REVIEW_RECONCILIATION.md](BLIND_REVIEW_RECONCILIATION.md)）；对账确认其价值（C 类 5 条新发现均落在「框架自我看护面」） |
 | P1-8 生效范围声明 | **已实施（P-180）** | AGENTS.md 增「只前向生效」摘要（权威 = `step_enforce.GATE_PATHS` + P-179 DESIGN §4 D4 / §6）；历史批次不追溯；见 §6.2 |
 | P2-6 / P2-7 / P2-9 / P2-10 | 部分实施 | P2-6 与 P1-6 同源，建议合并；**P2-9 已实施（P-179）**（gate 名格式 + head 新鲜度 + 可用名诊断）；**P2-10 已实施（P-180）**（AGENTS.md 锚点纪律：`.md` 正文优先 `§N`，`#L` 仅代码 / 配置）；P2-6 / P2-7 待立批 |
-| **P2-17 `GATE_PATHS` × SPEC_PROCESS 层位冲突**（P-180 旁注） | **待裁决（A / B）** | 声明 T3 且改 `SPEC_PROCESS.md` ⇒ 被 `_verify_tier` exit 1，与 L561「散文 = Layer-0」冲突；修复二选一（A 收窄 `GATE_PATHS` / B 明确一律 T1）**均 ≥T1**；见 §2 P2-17 |
+| **P2-17 `GATE_PATHS` × SPEC_PROCESS 层位冲突**（P-180 旁注） | **已实施（P-182，选项 A）** | 收窄 `GATE_PATHS`（移除 `SPEC_PROCESS.md`）+ 判档规则第 1 条写明散文 = T3 / RULE 与 DC4 rules 块仍 T1；见 §2 P2-17 |
 | P3-9 ~ P3-11 | 待立批 | 推广前置，非本仓紧迫项 |
 | **P2-11 ~ P2-14 / P3-12**（C 类新增） | **已入册 / 批1 已实施（P-179）** | P2-11 规则拦截记录 0/6 / P2-12 gate 0 fail 证据面偏绿 / P2-13 hook 触发面缺口 / P2-14 M7 中断 43 天——**四条均已实施（P-179）**；P3-12 归批0；P3-12「已实施」经 E 轮订正为实质未闭环（P1-10） |
 | **P1-9 / P1-10 / P2-15 / P2-16**（E 轮新增） | **已入册 + 已裁决（2026-12-06）** | 异基座轮 E 判定级 4 条（D-1~D-4）；订正全部归**批0-E（T3 文本订正）**，序列先于批1/批2；裁定见 §5.2 |
@@ -303,6 +303,7 @@ upstream: [P-175]
 | **批1 实施** | **已完成（P-179）** | 九条全部落地（P1-2 / P1-3 / P1-7 / P0-1 / P2-9 / P2-11 / P2-12 / P2-13 / P2-14）；四文档见 [spec/gate-hardening](../gate-hardening/DESIGN.md)；门禁链与测试读数见其 CHECKLIST §3 |
 | **批1.5 收尾** | **已完成（P-180）** | P1-4「已并入批1」误称订正（未实施）/ P1-8 只前向生效摘要入 AGENTS.md / P2-10 锚点纪律入 AGENTS.md；纯文档 T3，零代码零门禁 |
 | **批1.6 登记** | **已完成（P-181）** | P2-17 入册（§2 条目 + §5 表「待裁决」）/ 回扫 [BLIND_REVIEW_RECONCILIATION](BLIND_REVIEW_RECONCILIATION.md) 两处「并入批1」误称 / P1-4 实证欠账显式标注；纯文档 T3，登记不实施 |
+| **批3 实施** | **已完成（P-182）** | 三项：① `repo_stats` 体积/最长行阈值机械化（`stats.size_policy`，超阈 P2 / exit 1；F25~F27）；② P2-17 选项 A（`GATE_PATHS` 移除 `SPEC_PROCESS.md` + 规则文本同步）；③ P1-4 补实证（232 文件 / 1138 行 / 0 重复 seq / 0 坏 JSON，零实例不实施锁）；四文档见 [spec/gate-scope](../gate-scope/DESIGN.md) |
 
 **优先级序列（裁定后）**: 批0（停损）→ **P1-6（批2，最高优先，盲审唯一 S2）** ∥ 批1（门禁加固 9 条）→ Phase 2（条件触发）。
 

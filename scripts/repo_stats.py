@@ -15,7 +15,7 @@ declared vs 真值 P1；prose 命中值 vs 真值 P2/P3）/ I-7 修正轮产出�
 
 用法：
   python scripts/repo_stats.py              # verify 全量对账（本地直跑）
-  python scripts/repo_stats.py --selftest   # 内嵌自测（20 fixture + F7 双变体 + I-1 只读断言，不触工作树）
+  python scripts/repo_stats.py --selftest   # 内嵌自测（31 fixture + 变体 + I-1 只读断言，不触工作树）
   pre-commit：传入 staged 文件名，与对账作用域无交集即 skip
 """
 from __future__ import annotations
@@ -124,6 +124,7 @@ class StatsSpec:
     doc_registry: tuple[tuple[str, str], ...]   # (label, path)
     facade_baseline: dict      # {carrier: {"as_of": str, "values": {truth_key: int}}}
     suppress: tuple[tuple[str, str, str], ...]  # (pattern_id, file, note)
+    size_policy: dict          # P-182：{max_bytes, max_line_chars, carriers, baseline}
 
 
 @dataclass
@@ -318,6 +319,23 @@ def parse_stats_block(text: str) -> tuple[StatsSpec | None, list[CheckResult]]:
             continue
         suppress.append((entry["pattern_id"], entry["file"], entry["note"]))
 
+    # size_policy（P-182）：体积 / 最长行阈值（SPEC_PROCESS「状态载体体积与归档触发」）
+    # 只约束显式枚举的活跃载体——冷存储不在 carriers 内即天然豁免；baseline 为生效时点
+    # 已超阈的基线载体（P-176 ⑧），豁免阈值并降级为 P3 提示。
+    size_policy: dict = {}
+    sp = data.get("size_policy")
+    if (not isinstance(sp, dict)
+            or not isinstance(sp.get("max_bytes"), int) or sp["max_bytes"] <= 0
+            or not isinstance(sp.get("max_line_chars"), int) or sp["max_line_chars"] <= 0
+            or not isinstance(sp.get("carriers"), list) or not sp["carriers"]
+            or not all(isinstance(c, str) for c in sp["carriers"])
+            or not isinstance(sp.get("baseline", []), list)):
+        results.append(CheckResult(
+            "rs-stats", CODE_WIKI_PATH, "P1",
+            "size_policy 须含正整数 max_bytes / max_line_chars、非空字符串 carriers 与数组 baseline"))
+    else:
+        size_policy = sp
+
     if results:
         return None, results
     spec = StatsSpec(
@@ -328,6 +346,7 @@ def parse_stats_block(text: str) -> tuple[StatsSpec | None, list[CheckResult]]:
         doc_registry=tuple(doc_registry),
         facade_baseline=baseline,
         suppress=tuple(suppress),
+        size_policy=size_policy,
     )
     return spec, results
 
@@ -680,6 +699,46 @@ def reconcile(spec: StatsSpec, truth: TruthSet, root: str) -> list[CheckResult]:
     wiki_text = _read(os.path.join(root, CODE_WIKI_PATH))
     if wiki_text is not None:
         results.extend(_reconcile_lists(spec, truth, root, wiki_text))
+
+    # ④ rs-size：状态载体体积 / 最长行阈值（P-182）
+    results.extend(_check_sizes(spec, root))
+    return results
+
+
+def _check_sizes(spec: StatsSpec, root: str) -> list[CheckResult]:
+    """RS4（P-182）：体积 / 最长行阈值（SPEC_PROCESS「状态载体体积与归档触发」）。
+
+    severity：活跃载体超阈 = **P2（exit 1）**；baseline 列出的生效时点基线载体 = P3 提示。
+    冷存储（归档分片 / 拆分详情 / wiki-history）不在 carriers 枚举内 ⇒ 天然豁免。
+    """
+    sp = spec.size_policy
+    if not sp:
+        return []
+    max_bytes = int(sp["max_bytes"])
+    max_line = int(sp["max_line_chars"])
+    baseline = set(sp.get("baseline", ()))
+    results: list[CheckResult] = []
+    for carrier in sp["carriers"]:
+        path = os.path.join(root, carrier)
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            results.append(CheckResult(
+                "rs-stats", carrier, "P1", "size_policy 载体文件缺失"))
+            continue
+        text = _read(path) or ""
+        longest = max((len(line) for line in text.splitlines()), default=0)
+        sev = "P3" if carrier in baseline else "P2"
+        if size > max_bytes:
+            results.append(CheckResult(
+                "rs-size", carrier, sev,
+                f"文件体积 {size} B > 阈值 {max_bytes} B（须立归档批）",
+                gap=f"意图(阈值 {max_bytes} B) → 证据(实测 {size} B) → 缺口 +{size - max_bytes} B"))
+        if longest > max_line:
+            results.append(CheckResult(
+                "rs-size", carrier, sev,
+                f"最长行 {longest} 字符 > 阈值 {max_line} 字符（须立归档批）",
+                gap=f"意图(阈值 {max_line} 字符) → 证据(实测 {longest} 字符) → 缺口 +{longest - max_line} 字符"))
     return results
 
 
@@ -796,6 +855,12 @@ def _mini_stats_json(**overrides) -> str:
             "assets/evidence.svg": {"as_of": "2026-08-22", "values": {"hits.samples": 3, "hits.form2_total": 9}},
         },
         "suppress": [],
+        "size_policy": {
+            "max_bytes": 256000,
+            "max_line_chars": 8000,
+            "carriers": ["CODE_WIKI.md", "docs/PROGRESS.md"],
+            "baseline": [],
+        },
     }
     data.update(overrides)
     return json.dumps(data, ensure_ascii=False, indent=2)
@@ -973,7 +1038,7 @@ def _expect(name: str, cond: bool, failures: list[str]) -> int:
 
 
 def run_selftest() -> int:
-    """27 fixture（20 基 + F7 双变体 + F21-F24 drift-gate 缺口报告）+ I-1 只读断言 + 数字转换全区间
+    """31 fixture（27 基 + F25-F28 体积/最长行/基线豁免/形态）+ I-1 只读断言 + 数字转换全区间
     （expect 计数自增机械计数，DR-6 同构）。"""
     failures: list[str] = []
     passed = 0
@@ -1251,6 +1316,43 @@ def run_selftest() -> int:
     check("F24 pattern_lib_version=2 解析（drift-gate 激活）",
           spec_v2 is not None and spec_v2.pattern_lib_version == 2)
 
+    # F25: 体积超阈 → P2（exit 1）
+    bad = json.loads(_mini_stats_json())
+    bad["size_policy"]["max_bytes"] = 100
+    root = _build_mini_repo("", stats_json=json.dumps(bad, ensure_ascii=False))
+    summary, _ = _verify(root)
+    p2 = [r for r in summary.results if r.severity == "P2" and "体积" in r.message]
+    check("F25 体积超阈 → P2", len(p2) >= 1 and not summary.passed)
+    shutil.rmtree(root, ignore_errors=True)
+
+    # F26: 最长行超阈 → P2（exit 1）
+    bad = json.loads(_mini_stats_json())
+    bad["size_policy"]["max_line_chars"] = 10
+    root = _build_mini_repo("", stats_json=json.dumps(bad, ensure_ascii=False))
+    summary, _ = _verify(root)
+    p2 = [r for r in summary.results if r.severity == "P2" and "最长行" in r.message]
+    check("F26 最长行超阈 → P2", len(p2) >= 1 and not summary.passed)
+    shutil.rmtree(root, ignore_errors=True)
+
+    # F27: 基线豁免 → P3（exit 0）
+    bad = json.loads(_mini_stats_json())
+    bad["size_policy"]["max_bytes"] = 100
+    bad["size_policy"]["baseline"] = ["CODE_WIKI.md", "docs/PROGRESS.md"]
+    root = _build_mini_repo("", stats_json=json.dumps(bad, ensure_ascii=False))
+    summary, _ = _verify(root)
+    p3 = [r for r in summary.results if r.severity == "P3" and "体积" in r.message]
+    check("F27 基线豁免 → P3 + exit 0", len(p3) >= 2 and summary.passed)
+    shutil.rmtree(root, ignore_errors=True)
+
+    # F28: size_policy 缺失 → P1（形态校验）
+    bad = json.loads(_mini_stats_json())
+    bad.pop("size_policy")
+    root = _build_mini_repo("", stats_json=json.dumps(bad, ensure_ascii=False))
+    summary, _ = _verify(root)
+    p1 = [r for r in summary.results if r.severity == "P1" and "size_policy" in r.message]
+    check("F28 size_policy 缺失 → P1", len(p1) == 1 and not summary.passed)
+    shutil.rmtree(root, ignore_errors=True)
+
     # I-1 只读：迷你仓双跑文件字节不变
     root = _build_mini_repo("")
     before_bytes = {p: open(os.path.join(root, p), "rb").read()
@@ -1315,7 +1417,7 @@ def in_scope(files: list[str]) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="repo_stats 视图层机械枚举校验器（对账制，只读）")
-    parser.add_argument("--selftest", action="store_true", help="内嵌自测（20 fixture）")
+    parser.add_argument("--selftest", action="store_true", help="内嵌自测（31 fixture）")
     parser.add_argument("files", nargs="*", help="pre-commit 传入的 staged 文件")
     args = parser.parse_args(argv)
 

@@ -1,5 +1,6 @@
 # Spec_Workflow Code Wiki
 
+> **Wiki 版本**: v1.256（2026-12-06 **P-182「批3 · 门禁范围收窄与体积阈值机械化」· Layer-1（T1）**（用户指令「按照建议顺序执行」）：**① 机械化** = `repo_stats` 新增 `rs-size`（stats `size_policy`：`max_bytes` 256000 / `max_line_chars` 8000 / `carriers` 三活跃载体 / `baseline` 空）——超阈 P2、基线 P3、冷存储天然豁免，F25~F27（selftest 30/30）；**② 收窄** = P2-17 选项 A：`step_enforce.GATE_PATHS` 移除 `SPEC_PROCESS.md`（散文 = T3 / RULE 块 = T1）；**③ 实证** = P1-4 全量扫描 232 文件 / 1138 行 / 0 重复 seq / 0 坏 JSON，零实例不实施锁；SPEC_PROCESS v1.7.6 → v1.7.7；四文档见 [spec/gate-scope](./spec/gate-scope/)；回退 R-P182-1）
 > **Wiki 版本**: v1.255（2026-12-06 **P-181「批1.6 登记」· Layer-0（T3）**（用户指令「执行 批1.6 登记（T3）」）：**① 入册** = DEEP_REVIEW §2 新增 **P2-17**「`GATE_PATHS` 含 `SPEC_PROCESS.md` 与 L561 判档层位冲突」（声明 T3 且改 SPEC_PROCESS 被 `_verify_tier` exit 1；修复 A 收窄 `GATE_PATHS` / B 明确一律 T1 **均 ≥T1**）+ §5 表「待裁决」；**② 回扫** = [RECONCILIATION](spec/framework-deep-review/BLIND_REVIEW_RECONCILIATION.md) B-1 / §4 两处「并入批1」→「未实施（P-180 订正）」（v1.1 → v1.2）；**③ 标注** = P1-4 §7.2 实证检验欠账显式入 §5 表；**④ 回写** = PROGRESS P-181（181 项）+ 本版（`progress_tasks` 181）+ CONSOLE + session `specwf-p181-20261206`；**⑤ 边界** = 登记不实施（修复待裁决）；回退 R-P181-1。）
 > **Wiki 版本**: v1.254（2026-12-06 **P-180「批1.5 收尾」· Layer-0（T3）**（用户指令「执行批1.5收尾」）：**① 订正** = DEEP_REVIEW §5 P1-4「已并入批1」为**误称**（批1 范围 9 条不含并发锁；`spec_runner` 无锁实现）⇒ 改「未实施，待真实并发 / 长时任务触发」；**② 落地** = P1-8「只前向生效」摘要入 AGENTS.md（权威 = `step_enforce.GATE_PATHS` + P-179 DESIGN §4 D4 / §6）+ P2-10 锚点纪律入 AGENTS.md 禁止事项（`.md` 正文优先 `§N`，`#L` 仅代码 / 配置）；**③ 回写** = PROGRESS P-180（P 行 179 → 180）+ 本版（`progress_tasks` 180）+ CONSOLE + session `specwf-p180-20261206`；**④ 边界** = 纯文档零代码零门禁；P1-4 锁**未实施**（诚实标注）；**⑤ 回退** R-P180-1；**⑥ ADR-0010** = Layer-0 / 用户指令 / 可逆。）
 > **Wiki 版本**: v1.253（2026-12-06 **P-179「批1 门禁完备性加固 9 条」· Layer-1（T1）**（用户指令「继续批 1（T1 门禁加固 9 条）」）：**① 判档** = T1——触碰 `scripts/**`（spec_map / step_enforce / m7_stats / hook_gate）+ `tools/spec_runner/spec_runner.py` + `.pre-commit-config.yaml`；**② 九条落地** = P1-2 digest 扩到 feature 目录全部 `*.md` + session-progress `digest_exempt_reason` / P1-3 `--base` 空 files ⇒ exit 2 / P1-7 本地 PROGRESS 读 WORKTREE / P0-1 T3 + 门禁路径 ⇒ exit 1（只前向）/ P2-9 gate 名格式 + head 新鲜度 + `gate-record` / P2-11 rules 结构 P2 + 0/6 空转 P3（诚实降级文本）/ P2-12 六 hook 走 `hook_gate.py`（失败入流 + 退出码透传）/ P2-13 blackbox 触发面扩 `scripts/.*\.py` / P2-14 账本中断双判据 P3；**③ 测试** = runner selftest **90/90**、m7_stats **52/52**、test_batch_binding **34**、test_hook_gate **4**（V1~V9）；**④ 回写** = PROGRESS P-179（P 行 178 → 179）+ 本版（`progress_tasks` 179 / `spec_feature_dirs` 50 / `scripts` 12）+ DEEP_REVIEW 九条标「已实施」+ CONSOLE + M7 样本 #51 + session `specwf-p179-20261206`；**⑤ 门禁** = 三校验器 / console / pre-commit / step-gate / verify-anchor / step_enforce 全 0（读数见 [CHECKLIST §3](./spec/gate-hardening/CHECKLIST.md)）；**⑥ 回退** R-P179-1；**⑦ 边界** = 不新增 RULE / 不改 DC1-DC5 / 不弱化既有门禁 / gate 无静态白名单（格式 + 会话内名 + head）；**⑧ ADR-0010** = Layer-1 / 用户指令 / 可逆（R-P179-1）。）
@@ -72,8 +73,8 @@ f:\Spec_Workflow/
 │   ├── DECISION_RECORD_CONTRACT.md       # 决策记录契约 v1.2（draft-candidate，FWK-DECISION-RECORD：schema 八字段 + §1.1 C-1 闭集三键 + §1.2 C-2 support 四态 + 三载体映射 + I-1~I-5，Semantica schema 吸收；P-016 建立 / P-171 升版）
 │   ├── EXTERNAL_VALIDITY_PREREG.md       # 外部有效性预注册 v1.1（FWK-EXTERNAL-VALIDITY：多基线单案例 + 10 项指标〔M1-M5 判据 + M6-M10 辅助〕；G-11b 触发，registered/unexecuted）
 │   ├── PMO_TASK_ASSIGNMENT_HANDBOOK.md   # 外部资料快照（P-164：PMO 任务分派流程与研发角色手册 35 页转换稿 + 附录 A 转换批注；非本仓权威，冲突以源 PDF 为准）
-│   └── M7_EVIDENCE_LOG.md                # M7 证据账本（唯一活载体；样本 1-51 + §5 hits 机读块，形态 II 136 处）
-│   ├── PROGRESS.md                       # 待办登记（P-001~P-181 在册 181 项；167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表仅保留 P-157 + P-169~P-181 共 14 行；P-178 拆行）
+│   └── M7_EVIDENCE_LOG.md                # M7 证据账本（唯一活载体；样本 1-52 + §5 hits 机读块，形态 II 144 处）
+│   ├── PROGRESS.md                       # 待办登记（P-001~P-182 在册 182 项；167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表仅保留 P-157 + P-169~P-182 共 15 行；P-178 拆行）
 │   ├── rework-graph.json                 # 返工图真值源（P-051：forks=[] + 1 条 non_rework 豁免；与 scripts/rework_graph_check.py 对账）
 │   ├── adr/README.md                     # ADR 索引（命名空间权威 = ADR-0007 附录 A）
 │   ├── discoveries/README.md             # 发现三态索引（DIS-007~010；DR-6 追记）
@@ -101,6 +102,7 @@ f:\Spec_Workflow/
     ├── framework-deep-review/  # 框架深度评审与前沿对标（P-128：RESEARCH v1.0，28A+20B+6C+9H；两个 P0 门禁缺口实测；升级序 P0 → P1 → P2；图升级后置；P-129 U-1 方案分析 → P-130 O3 Phase 1 门禁；P-131 U-2 边界 129 + 5 例注入；P-132 runner 显式声明，selftest 83/83；P-133 五报告落档（附录 D）；P-175 外部深度评审落档（`DEEP_REVIEW_20261206.md` v1.0 / in-review：11 条问题〔P0×2 / P1×3 / P2×3 / P3×3〕+ 推广选型〔LangGraph 首选 / Orca 盲区标阻塞〕）；P-175 续 **盲审 rubric**（`BLIND_REVIEW_RUBRIC.md` v1.1 / verified：输入面隔离协议 + D1~D8 八维度 + 严重度按证据类别机械映射〔机制分析上限 S3〕+ 对账四类 + 自身失效条件；**首次执行完成**——`BLIND_REVIEW_REPORT.md` v1.0 / verified〔12 条发现，全新上下文子代理评审〕+ `BLIND_REVIEW_RECONCILIATION.md` v1.1 / verified〔A 类 6 交叉验证 / B 类 2 分歧**已裁决** / C 类 5 新发现**已入册** / 1 例证伪；§4.1 三批组织〕；**裁定落档** = DEEP_REVIEW v1.3〔§2 P1-4 降 P2 + P1-5 补 48 样本计数 + P1-6 渐进式与三项硬约束 + C 类五条 P2-11~P2-14 / P3-12 + §5.1 裁定表 + §5 外部对照与 Orca 两行关闭〕；**外部对照** = `EXTERNAL_BENCHMARK_20261206.md` v1.0〔六对象 × 八维，S1 官方直读；净结论 = 规格/档位/机械门禁/证据链四者同具备仅本仓；Orca 定位 = ADE 执行宿主非编排引擎，阻塞解除不迁移〕；**P-180 批1.5 收尾**：P1-4「已并入批1」误称订正（未实施）/ P1-8 只前向生效摘要入 AGENTS.md / P2-10 锚点纪律））
     ├── progress-compaction/    # 状态载体渐进式压缩（P-178：受约束拆行〔第 6 列 > 500 字符外移 docs/progress-details/，列数恒 6 / 列序不变 / 依据列链接留行内〕+ 归档分片〔167 done 行 → PROGRESS-ARCHIVE-2026Q3/Q4〕+ repo_stats T4 合并扫描；分片/详情冷存储豁免；回退 R-P178-1）
     ├── gate-hardening/         # 批1 门禁完备性加固 9 条（P-179：P1-2 digest 扩域 + session-progress 豁免 / P1-3 `--base` fail-closed / P1-7 WORKTREE 同源 / P0-1 T3×门禁路径 / P2-9 gate 名与 head 新鲜度 / P2-11 rules 结构 / P2-12 hook 失败入流 / P2-13 blackbox 触发面 / P2-14 账本中断；四文档 + V1~V9；回退 R-P179-1）
+    ├── gate-scope/             # 批3 门禁范围收窄与体积阈值机械化（P-182：`repo_stats` `rs-size` 体积 / 最长行阈值〔stats `size_policy`，超阈 P2 / 基线 P3 / 冷存储豁免，F25~F27 30/30〕+ P2-17 选项 A〔`GATE_PATHS` 移除 `SPEC_PROCESS.md`〕+ P1-4 实证〔232 文件 / 1138 行 / 0 重复 seq，不实施锁〕；四文档 + 8 道 Review；回退 R-P182-1）
     ├── templates/              # 6 个标准模板（四件套 + ADR_TEMPLATE + DECISION_MATRIX_TEMPLATE，P-003 Step F + P-058）
     ├── stage-tooling-contract/ # 分阶段工具与提示词契约调研（P-107 立项 / P-115 核验 / P-161 外部锚点 / P-162 阶段映射补充 / P-163 取证字段形态化：RESEARCH **v1.5**——Step × 最小工具集 × 可核验硬约束 × 证据出口；四类重点 = 学术源分层 / TDD 双要素 / taste 可审查化 / 学术推理八条；v1.3 = §6.5 分阶段外部锚点与七维取证；v1.4 = §6.6 社区阶段映射对照（Spec Kit / OpenSpec / BMAD）；v1.5 = §6.7 契约取证字段形态化与前瞻预注册（P-163：6 样本核对 + C-13 F1-F5 + 预注册；A 23 / B 9 / C 13））
     ├── doc-contract/PLAN.md    # 文档规范改造方案 v1.9.2（verified，P-003 done + P-052 DC2 判别规则扩宽 + **P-042 v1.8 §1 新增 DC2.1 任务状态词表（+「来源」列）** + **P-106 v1.9 §1 新增 DC5 版本引用一致性** + **P-109 v1.9.1 §1 DC1 front-matter 位置约定注**）
@@ -727,7 +729,7 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
 
 | 文件 | 一句话定位 |
 |------|-----------|
-| [SPEC_PROCESS.md](./SPEC_PROCESS.md) | 流程宪法：10 步流程 + 6 条 Review 规则 + 门禁 + ADD + 取证矩阵（v1.7.6，自包含）+ **自包含口径与迁移最小集**（P-112 新增）+ **批次档位与裁剪理由**（P-113 新增：T1 完整管线 / T3 轻批两档 + Layer 路径判档 + 强制升级条款 + 裁剪理由记录；T2 小流程保留先例）+ **迭代收敛与未决项登记**（P-058 新增）+ **Step 工具与提示词契约**（P-108 新增：最小工具集 ≤2 / 硬约束只收可核验形态 / 降级链 / 来源三层 / 引用核验四步 / taste 可审查化 / TDD 双要素 / 学术八条）+ **契约取证字段形态**（P-163 新增：F1 来源日期 / F2 来源版本 / F3 降级链三段式 / F4 引用验证表〔外部引用 ≥3 条必须建表〕/ F5 先失败记录〔红→绿两读数〕；缺项唯一合法状态 = 「未验证」；零门禁）+ **状态载体体积与归档触发**（P-176 新增：体积阈值常量〔单文件 250 KB / 单行 8,000 字符〕+ 四项实施硬约束 + 归档纪律；无机械触发器）+ **四项文本订正**（P-177：判档 sessions 例外 / 行数节长命令 / 生效时点基线豁免 / 阈值降级经验常量〔待校准〕） |
+| [SPEC_PROCESS.md](./SPEC_PROCESS.md) | 流程宪法：10 步流程 + 6 条 Review 规则 + 门禁 + ADD + 取证矩阵（v1.7.7，自包含）+ **自包含口径与迁移最小集**（P-112 新增）+ **批次档位与裁剪理由**（P-113 新增：T1 完整管线 / T3 轻批两档 + Layer 路径判档 + 强制升级条款 + 裁剪理由记录；T2 小流程保留先例）+ **迭代收敛与未决项登记**（P-058 新增）+ **Step 工具与提示词契约**（P-108 新增：最小工具集 ≤2 / 硬约束只收可核验形态 / 降级链 / 来源三层 / 引用核验四步 / taste 可审查化 / TDD 双要素 / 学术八条）+ **契约取证字段形态**（P-163 新增：F1 来源日期 / F2 来源版本 / F3 降级链三段式 / F4 引用验证表〔外部引用 ≥3 条必须建表〕/ F5 先失败记录〔红→绿两读数〕；缺项唯一合法状态 = 「未验证」；零门禁）+ **状态载体体积与归档触发**（P-176 新增：体积阈值常量〔单文件 250 KB / 单行 8,000 字符〕+ 四项实施硬约束 + 归档纪律；无机械触发器）+ **四项文本订正**（P-177：判档 sessions 例外 / 行数节长命令 / 生效时点基线豁免 / 阈值降级经验常量〔待校准〕） |
 | [adr/ADR-0004](./adr/ADR-0004-adopt-external-benchmark-heterogeneity-quarantine.md) | 采纳外部对标：异质性约束 + 隔离四要素 + RTM 反向追溯 + 派生需求（→ v1.2） |
 | [adr/ADR-0005](./adr/ADR-0005-audit-evidence-binding-spec-workflow.md) | 审计证据绑定：取证矩阵五规则（→ v1.3） |
 | [adr/ADR-0006](./adr/ADR-0006-assertion-framework-dual-copy-authority.md) | 双份权威源决策 + 回流通道（2026-08-17 首次批量使用）+ **v1.1 草案**（失效条件重审 #1 / 决策 5 判定权拆分 / 决策 6 机械漂移检查 J-1~J-4）+ **R-3 处置（2026-09-26，P-048）**（`.arc` 快照 **2/8 漂移** → 全量重建清债 **8/8 追平 + ID 逐字不变** + **J-3 泛化**为「任意副本」+ `arc_drift_check.py` 可复算核查；守 P-035 **D6** 不接门禁）+ **v1.1 定稿（2026-09-26，P-049）**（决策 5/6 **proposed → accepted** + 新增 **§B2 重审 #2**：R-2 消解 / R-1 精化 + 落地 `spec/downstream-compliance/` 与 `scripts/downstream_compliance.py`） + **v1.2（2026-09-29，P-056 §B3 重审 #3）**（三项失效条件均**不构成改判**：①用户裁决方案 A 未命中 / ②形式解除（R-1 存续未扩大、R-2 维持消解）/ ③**未满窗不判负**（观测窗 43/90 天）；独有读数 = Cpp_Hub `docs/COMPLIANCE_TABLE.md` **未落盘**（决策 5 落地形态未闭环）；条件③ 裁定维持 **2026-11-15**；`date` 陈旧项订正；独立 pass（异基座）检出 J-4 窗口计数高估 1 已订正） + **v1.3（2026-10-01，P-063 到期重审议题登记）**（**记录型追加、不改判**；新识别条件③ **缺分母**——只数分子、无法区分「通道失效」与「上游无输入」，本次实测 **分母 0 / 分子 0** ⇒ 读数不具判别力 + **分母不可机械补**（"去项目化通用方法论"无定形）+ 到期**三态判定路径** + 命中后三条出路（重定义条件③ / 降级声明式权威 / 退回方案 A）；附带 = `docs/adr/README` §编号空间登记「ADR-001~019」补时点标注）；**v1.4（2026-10-22，P-117 重审 #4）**（提前复算 66/90 天；真实回流 0 / 54 commits；分母严格 0 / 内容 1〔`a003d98`〕；维持 accepted、终裁仍 2026-11-15；P3 指针哈希 `96edc5c` → `1782ada`） + **v1.5（2026-10-22，P-118 分母口径预注册）**（裁决 7 = **C 双口径**：严格程序口径为主判据〔可机械复算〕、内容口径仅敏感性〔`a003d98` 强 / 加 `7e630b4` 弱 ⇒ 1～2 均可辩护〕；到期规则预注册〔主 0 + 敏感 ≥1 **仍判 (b)**〕；重定义条件③ 隔离为 **2026-11-15 独立议题**） + **v1.6（2026-10-22，P-119 条件③ 重定义操作化预登记）**（裁决 8 = **C 双触发、到期生效**：正证据 / 负触发 / 皆无 ⇒ 不可判；判据精化 = 可复算枚举 + 可审计裁断；处置新增「**补回流**」首选；条件③ 原文本批不改） + **v1.7（2026-10-22，P-120 裁决 9 = C）**（补回流留到期后；J-4 枚举面改双仓〔机械 grep 仅候选〕+ 事件登记制 + 修复型回流不计入正证据 + 正负并存负优先 + 到期日先 §B6 ② 后裁 §B7〔替换非自动生效〕；P2 = 命令可复算 ≠ 事件可枚举） + **v1.8（2026-10-22，P-121 裁决 10 = A）**（附录 A 回流事件登记表：单元 = 事件/批；RF-001 = 2026-08-17 边界事件 boundary=true / counted=false；P2 = 事件「次」vs commit 计数错位） + **v1.9（2026-10-24，P-122 裁决 11 = A）**（固定 90 天窗口 W1-W5 + 网关启动日归属 + 附录 A 扫描执行卡：`--until` / 候选表 / 工具化触发；P2 = 窗口无右边界 + 事件归属未定义） + **v1.10（2026-10-24，P-123 裁决 12 = A）**（附录 B 到期日执行卡：复算 → §B6 ② → 裁 §B7 替换 → 双触发 → 落档；四处 live v1.7 指针改「执行日当前版本 → 下一版」；P2 = live 规则版本目标错位） + **v1.11（2026-12-03，P-156 裁决 13 = A）**（W1 到期复算：Cpp_Hub **101** / 本仓 **240** commits；分子 **0**；严格分母 **0**；内容口径强 **1** `a003d98` + 弱 **≥5** ⇒ 旧条件③ **仍判 (b) 不可判** + **正式替换为 §B7 双触发**（延迟替换，逾期 18 天已登记）；正 0 / 负 ≥1 ⇒ 重审 ⇒ **补回流立项 P-173**；附录 A 增 W1 扫描记录；P-163 预注册 S1/S2/S9 = N/A、S10 出具） |
@@ -741,9 +743,9 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
 | [docs/DECISION_RECORD_CONTRACT.md](./docs/DECISION_RECORD_CONTRACT.md) | 决策记录契约 v1.2（draft-candidate，FWK-DECISION-RECORD）：Semantica schema 吸收——八字段 + **§1.1 C-1 闭集三键** + **§1.2 C-2 锚点 support 四态** + 三载体映射（M7/ADR/PROGRESS）+ 关系类型 + I-1~I-5（severity 无损分流；方向 A 导入唯一映射权威；P-171 升版不扩 DC2 词表） |
 | [docs/EXTERNAL_VALIDITY_PREREG.md](./docs/EXTERNAL_VALIDITY_PREREG.md) | 外部有效性预注册 v1.1（FWK-EXTERNAL-VALIDITY，P-114 裁决 4 = B 档；**v1.1 = P-136 采 framework-deep-review D.4 方案 E**：§4.1 M6-M10 五项辅助指标〔不参与判据不接门禁〕+ 干预协议 + §12 修订历史；三锁 = §5/§6 与 M1-M5 逐字不变；D.4 的 status 改 registered 建议未采纳——DC2 枚举约束）：多基线单案例设计（3 外仓错开 + 前后测）+ 10 项机械指标（M1-M5 判据 + M6-M10 辅助）+ 预注册判据冻结 + 效度威胁六项 + 数据落 M7；触发 = G-11b 点名（registered / unexecuted） |
 | [docs/PMO_TASK_ASSIGNMENT_HANDBOOK.md](./docs/PMO_TASK_ASSIGNMENT_HANDBOOK.md) | 外部资料快照（P-164）：PMO 任务分派流程与研发角色手册 35 页转换稿（12 角色花名册 / 标准流程与 2 个固定关卡 / 派活七要素模板 / 档案四件 / 红线）+ **附录 A 转换批注**（四条可借鉴：派活文件范围与完成标准、阻塞/待确认升状态词、最少必需关卡=2、失败 2 次即停与授权留痕；四条不借：12 角色花名册 / `docs/pmo/` 档案 / 覆盖率门槛 / 飞书同步）；**非本仓权威**，冲突以源 PDF 为准 |
-| [docs/M7_EVIDENCE_LOG.md](./docs/M7_EVIDENCE_LOG.md) | M7 证据账本：审查对比臂样本①-㊼ + 形态 II 复发分桶（117 处/7 字段类型）+ §5 hits 机读块 + 命中率 baseline（唯一活载体，ADR-0007 D1） |
+| [docs/M7_EVIDENCE_LOG.md](./docs/M7_EVIDENCE_LOG.md) | M7 证据账本：审查对比臂样本 1-52 + 形态 II 复发分桶（144 处/7 字段类型）+ §5 hits 机读块 + 命中率 baseline（唯一活载体，ADR-0007 D1） |
 | [docs/discoveries/README.md](./docs/discoveries/README.md) | 发现三态索引：DIS-007（toolized）/ DIS-008（open）/ DIS-009（resolved）/ DIS-010（toolized）；维护纪律含首次重审记录（2026-08-19） |
-| [docs/PROGRESS.md](./docs/PROGRESS.md) | 待办登记：P-001~P-181 在册 181 项（167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表保留 P-157 + 最近 13 批；P-178 拆行；历史详情见 [索引详情](./docs/wiki-history/CODE_WIKI-index-details.md)） |
+| [docs/PROGRESS.md](./docs/PROGRESS.md) | 待办登记：P-001~P-182 在册 182 项（167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表保留 P-157 + 最近 14 批；P-178 拆行；历史详情见 [索引详情](./docs/wiki-history/CODE_WIKI-index-details.md)） |
 | [tests/test_hook_blackbox.py](./tests/test_hook_blackbox.py) | 外置黑盒回归（P-111：step_enforce 包装层 9 类 CLI 契约 + spec_map 3 类契约 + guard proof ×3；stdlib unittest，CI + 第 6 道 pre-commit hook blackbox-tests） |
 | [docs/CONSOLE.md](./docs/CONSOLE.md) | 项目控制台（**纯派生视图**：双主键分层（feature 分组 / P 卡片）+ 三级行动队列 Needs Attention→Ready to Verify→Recommended + Mermaid 三视图（决策链 stateDiagram / 架构 flowchart）+ 派生状态机（状态取 PROGRESS 原词，I-7）；**P-044 增补** = feature 表**描述列**（制品 H1 优先链，C-9）+ **§5.1 per-feature 流程默认折叠**（锚点目录 + 折叠块，排除 Mermaid `click`，C-10）+ 架构图**「显式关系」口径**（hook→script + script→真值源 + import 边，C-12）+ **I-8 显式缺口**（未声明脚本清单）；**P-046 承载修复与步骤表** = hook 链**弃表格改逐 hook 列表块**（`id` —— `name` 作用 / 命令 / 触发范围（正则独立成行）/ 传入文件名三态，C-13）+ §5.1 折叠块内**步骤级动态描述六列表**（步骤 / 制品 / 主题 / 创建时间 / 简要描述 / 修改历史，事件流主源，C-14）+ **I-9 承载安全**（表格单元格外部文本一律过 `_cell()`；长无断点 token 不入表格单元格）；**P-047 = 锚点双属性（C-15）+ 映射改调共享模块**（`spec_map` 为映射唯一实现，§9 行标注优先 → PROGRESS 兜底 → `—`；I-10 语义同源）——产物 **722 行 / 44526 B**（双属性锚 26/26；import 边首次非空）；`scripts/console_gen.py` 生成，pre-commit `console-gen` 提交即刷新，P-043 / P-044 / P-046 / P-047） |
 | [docs/adr/README.md](./docs/adr/README.md) | ADR 本地索引（命名空间权威 → ADR-0007 附录 A） |
@@ -790,6 +792,7 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
 | [spec/iteration-backflow/](./spec/iteration-backflow/) | P-058 迭代回写形态件（**DESIGN v1.0** + RESEARCH v1.0 + IMPLEMENTATION v1.0 + CHECKLIST v1.0——把 [P-042 §7.19](spec/project-console/RESEARCH.md) 三处缺口**定形**：**四元登记块**（判据 / 触发条件 / 当前倾向 / 证据等级）落 SPEC_PROCESS **v1.4 → v1.5** 新增「迭代收敛与未决项登记」节 + **净收敛纪律**（每轮须关闭 ≥1 未决项或新开必带触发条件，否则不予立项）+ **Type-1/2 委派**（可逆项先做再改、不启动矩阵）+ **新建 DECISION_MATRIX_TEMPLATE**（选项 × 七维度 + 收敛出口 + R7 同构）⇒ 模板 5→6；**不新增 RULE 编号**（不触 DC4 扩权，无需 ADR）/ **零代码** / **不接门禁**） |
 | [spec/progress-compaction/](./spec/progress-compaction/) | P-178 渐进式拆行与归档分片（RESEARCH v1.0 + DESIGN v1.0 + IMPLEMENTATION v1.0 + CHECKLIST v1.0 accepting；判档 T1：受约束拆行 + 季度分片 + repo_stats T4 合并扫描） |
 | [spec/gate-hardening/](./spec/gate-hardening/) | P-179 批1 门禁完备性加固 9 条（RESEARCH v1.0 + DESIGN v1.0 + IMPLEMENTATION v1.0 + CHECKLIST v1.0 accepting；判档 T1：digest 扩域 / 入口 fail-closed / 档位×路径 / gate 新鲜度 / rules 结构 / hook 失败入流 / 触发面 / 账本中断） |
+| [spec/gate-scope/](./spec/gate-scope/) | P-182 批3 门禁范围收窄与体积阈值机械化（RESEARCH v1.0 + DESIGN v1.0 + IMPLEMENTATION v1.0 + CHECKLIST v1.0 accepting；判档 T1：`rs-size` 阈值 / P2-17 选项 A / P1-4 实证） |
 | [spec/templates/RESEARCH_TEMPLATE.md](./spec/templates/RESEARCH_TEMPLATE.md) | Step 2 调研文档模板 |
 | [spec/templates/DESIGN_TEMPLATE.md](./spec/templates/DESIGN_TEMPLATE.md) | Step 3 设计文档模板（含不变式与职责边界） |
 | [spec/pmo-rpc-reuse/](./spec/pmo-rpc-reuse/) | P-165 PMO 手册对 RPC 框架（D6/D7）的复用价值分析（RESEARCH **v1.1**，**20A+5B+7C+3H**）：E1 直读 `D:\RPC`（任务卡实键无 `depends_on` / 文件范围为散文 / accept-golden 主控独立断言 / OPEN-ISSUES 160 行·✅156·仍开 4）+ E2 转引既有跨仓调研；**B1** 增量只在编排层最小可视化 + 停止规则 / **B2** RPC 在完成标准机械性与授权机读化上已强于 PMO / **B3** 形态级补位；**v1.1 补 §8 编排机制对照** = CAP / acpx / A2A / arXiv 2505.14569（T1 单源）+ RPC `DESIGN §7.3` / `BLINDSCAN-v2`（E1）；B4 原则同构不落后 / B5 差距分层（卡字段 → 事件流派生 replay → 适配层）/ C-6 借形态不借运行时 / C-7 物理约束不可编排化；零代码、`D:\RPC` 零写入） |
@@ -848,13 +851,13 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
     {"id": "PT-11", "regex": "P-(\\d{3})~P-(\\d{3})", "truth": "fs.progress_tasks", "group": 2}
   ],
   "declared": {
-    "spec_feature_dirs": 50,
+    "spec_feature_dirs": 51,
     "adr_files": 8,
     "dev_logs": 29,
     "scripts": 12,
     "templates": 6,
     "hooks": 6,
-    "progress_tasks": 181
+    "progress_tasks": 182
   },
   "view_layer_samples": [11, 16, 17, 18, 19, 20, 21],
   "doc_registry": [
@@ -891,14 +894,20 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
     {"label": "rework-and-decision-paths", "path": "spec/rework-and-decision-paths/RESEARCH.md"}
   ],
   "facade_baseline": {
-    "README.md": {"as_of": "2026-12-06", "values": {"hits.samples": 51, "hits.form2_total": 136, "fs.adr_files": 8, "fs.templates": 6}},
-    "README.en.md": {"as_of": "2026-12-06", "values": {"hits.samples": 51, "hits.form2_total": 136, "fs.adr_files": 8, "fs.templates": 6}},
-    "docs/assets/readme/evidence.svg": {"as_of": "2026-12-06", "values": {"hits.samples": 51, "hits.form2_total": 136}}
+    "README.md": {"as_of": "2026-12-06", "values": {"hits.samples": 52, "hits.form2_total": 144, "fs.adr_files": 8, "fs.templates": 6}},
+    "README.en.md": {"as_of": "2026-12-06", "values": {"hits.samples": 52, "hits.form2_total": 144, "fs.adr_files": 8, "fs.templates": 6}},
+    "docs/assets/readme/evidence.svg": {"as_of": "2026-12-06", "values": {"hits.samples": 52, "hits.form2_total": 144}}
   },
   "suppress": [
     {"pattern_id": "PT-4", "file": "CODE_WIKI.md", "note": "版本头 mega-line 混合历史事件叙事（v1.12 第 14 feature 目录 = 时点快照值）与当前态声明，PT-4 逐命中比对无法区分语义——spec_feature_dirs 改由 declared + rs-list（目录树清单比对）覆盖，2026-09-08 P-018 轮首次暴露登记"},
     {"pattern_id": "PT-1", "file": "CODE_WIKI.md", "note": "同 PT-4 族：版本头历史段含 form2_total 旧值（v1.11 等「67→68」变更叙事 = 时点值），与当前态混淆——hits.form2_total 改由 m7_stats hits 块唯一声明 + 当前态位点手动同步，2026-09-08 P-018 ㉙ 轮暴露登记"},
     {"pattern_id": "PT-2", "file": "CODE_WIKI.md", "note": "同 PT-1 族：版本头历史段含 samples 旧值（「26→27」等变更叙事）——hits.samples 改由 m7_stats hits 块唯一声明，2026-09-08 P-018 ㉙ 轮暴露登记"}
-  ]
+  ],
+  "size_policy": {
+    "max_bytes": 256000,
+    "max_line_chars": 8000,
+    "carriers": ["docs/PROGRESS.md", "CODE_WIKI.md", "SPEC_PROCESS.md"],
+    "baseline": []
+  }
 }
 ```
