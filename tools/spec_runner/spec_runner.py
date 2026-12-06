@@ -33,6 +33,8 @@ EVENTS = ("session_start", "prompt", "llm_request", "llm_response", "tool",
           "gate", "decision", "endpoint_unreachable", "session_end")
 LLM_EVENTS = ("llm_request", "llm_response")  # model/provider 必填非空
 SID_RE = re.compile(r"^[a-z0-9-]{1,64}$")
+# P2-9（P-179）：gate 名格式（非静态白名单——历史 gate 名为领域自由词）
+GATE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 GATE_STDOUT_TAIL = 2000
 EXIT_USAGE, EXIT_GATE_MISSING, EXIT_ENDPOINT = 2, 3, 1
 # P-022 懒加载门控：会话目录注入 + git 快照 opt-in（ADR-0010 Q3 借懒加载原则）
@@ -50,6 +52,17 @@ def sessions_dir() -> Path:
 def registry_path() -> Path:
     """返工图真值源路径：env SR_REWORK_REGISTRY 可注入，默认 <repo>/docs/rework-graph.json。"""
     return Path(os.environ.get(REGISTRY_ENV) or (ROOT.parent.parent / "docs" / "rework-graph.json"))
+
+
+def _git_head() -> str:
+    """当前仓库 HEAD（P2-9 新鲜度字段）；git 不可用返回空串（不阻断 gate 执行）。"""
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT.parent.parent), "rev-parse", "HEAD"],
+                           capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=10)
+        return (r.stdout or "").strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
 
 
 def now_iso() -> str:
@@ -167,6 +180,10 @@ def git_snapshot(sid: str, message: str):
 
 # ---- 模块 2：gate 执行器（D3——verdict = exit code 机械映射，无 LLM 判断） ----
 def cmd_gate(args) -> int:
+    if not GATE_NAME_RE.match(args.name or ""):
+        print(f"gate: bad gate name {args.name!r} "
+              f"(^[a-z0-9][a-z0-9._-]{{0,63}}$)", file=sys.stderr)
+        return EXIT_USAGE
     w = EventWriter(sessions_dir())
     proc = subprocess.run(args.cmd, shell=True, capture_output=True,
                           text=True, encoding="utf-8", errors="replace",
@@ -177,16 +194,51 @@ def cmd_gate(args) -> int:
              input_={"cmd": args.cmd, "cwd": args.cwd},
              output={"stdout_tail": stdout_tail, "exit": proc.returncode},
              gate={"name": args.name, "cmd": args.cmd, "exit": proc.returncode,
-                   "verdict": verdict, "stdout_tail": stdout_tail})
+                   "verdict": verdict, "stdout_tail": stdout_tail,
+                   "head": _git_head()})
     git_snapshot(args.session, f"gate:{args.name}:{verdict} (session {args.session})")
     print(f"gate[{args.name}] verdict={verdict} exit={proc.returncode}")
     return proc.returncode  # 透传（可嵌套 pre-commit/CI）
 
 
+def cmd_gate_record(args) -> int:
+    """P2-12（P-179）：只记录不执行——供 pre-commit hook wrapper 写入 fail verdict。"""
+    if not GATE_NAME_RE.match(args.name or ""):
+        print(f"gate-record: bad gate name {args.name!r}", file=sys.stderr)
+        return EXIT_USAGE
+    verdict = "pass" if args.exit == 0 else "fail"
+    tail = (args.stdout_tail or "")[-GATE_STDOUT_TAIL:]
+    w = EventWriter(sessions_dir())
+    try:
+        w.append(args.session, "gate", "gate",
+                 input_={"cmd": args.cmd or "", "recorded": True},
+                 output={"stdout_tail": tail, "exit": args.exit},
+                 gate={"name": args.name, "cmd": args.cmd or "", "exit": args.exit,
+                       "verdict": verdict, "stdout_tail": tail, "head": _git_head()})
+    except (ValueError, OSError) as e:
+        print(f"gate-record: 写入失败: {e}", file=sys.stderr)
+        return EXIT_USAGE
+    print(f"gate-record[{args.name}] verdict={verdict} exit={args.exit}")
+    return 0
+
+
+def _latest_gate(w: EventWriter, sid: str, name: str, verdict: str | None = None) -> dict | None:
+    latest = None
+    for r in w.read(sid):
+        g = r.get("gate") or {}
+        if g.get("name") == name and (verdict is None or g.get("verdict") == verdict):
+            latest = g
+    return latest
+
+
+def _gate_names(w: EventWriter, sid: str) -> list[str]:
+    return sorted({(r.get("gate") or {}).get("name") for r in w.read(sid)
+                   if (r.get("gate") or {}).get("name")})
+
+
 def gate_passed(w: EventWriter, sid: str, name: str) -> bool:
     """派生视图查询：流中是否存在该 gate 的 pass 事件（D3 前置检查）。"""
-    return any(r.get("gate", {}) and r["gate"].get("name") == name
-               and r["gate"].get("verdict") == "pass" for r in w.read(sid))
+    return _latest_gate(w, sid, name, "pass") is not None
 
 
 # ---- 模块 2b：step-gate 决策产物管线校验（P-020，CER §3.5——只读校验，三类规则分级 exit） ----
@@ -706,10 +758,23 @@ def cmd_run(args) -> int:
     if exists and not args.resume:  # L6：RULE-1 物理化——同 sid 复用必须显式 --resume
         print(f"run: session {sid} exists (resume with --resume)", file=sys.stderr)
         return EXIT_USAGE
+    head = _git_head()
     for g in (args.require_gate or []):  # D3 前置检查：审查 gate 未过实施不可启动
-        if not gate_passed(w, sid, g):
-            print(f"run: required gate '{g}' not passed in {sid}", file=sys.stderr)
+        ev = _latest_gate(w, sid, g, "pass")
+        if ev is None:
+            avail = _gate_names(w, sid)
+            hint = f"; available gates: {', '.join(avail)}" if avail else ""
+            print(f"run: required gate '{g}' not passed in {sid}{hint}", file=sys.stderr)
             return EXIT_GATE_MISSING
+        gh = str(ev.get("head") or "")
+        if gh and head and gh != head:
+            # P2-9（P-179）：pass 与当前 HEAD 不对应 = stale gate（不校验 = 漏洞）
+            print(f"run: required gate '{g}' is stale "
+                  f"(gate head {gh[:12]} != current {head[:12]})", file=sys.stderr)
+            return EXIT_GATE_MISSING
+        if not gh:
+            print(f"run: warning: gate '{g}' has no head (legacy event); "
+                  f"freshness not enforced", file=sys.stderr)
     adapter = make_adapter(args)
     if not exists:
         w.append(sid, "system", "session_start",
@@ -900,6 +965,13 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--session", required=True)
     g.add_argument("--cwd", help="命令工作目录")
     g.set_defaults(func=cmd_gate)
+    gr = sub.add_parser("gate-record", help="只记录 gate 结果（P2-12 hook wrapper）")
+    gr.add_argument("--name", required=True)
+    gr.add_argument("--session", required=True)
+    gr.add_argument("--exit", type=int, required=True)
+    gr.add_argument("--cmd", default="")
+    gr.add_argument("--stdout-tail", default="")
+    gr.set_defaults(func=cmd_gate_record)
     s = sub.add_parser("status", help="派生视图：gate 通过态 / seq / 末事件")
     s.add_argument("--session")
     s.set_defaults(func=cmd_status)
@@ -1602,6 +1674,62 @@ def run_selftest() -> int:
         else:
             os.environ.pop(SESSIONS_ENV, None)
         shutil.rmtree(git_tmp, ignore_errors=True)
+
+        # F83-F87: P2-9（P-179 V6）——gate 名格式 / head 字段 / stale 阻断 / gate-record
+        p_bad = run_cli("gate", "--name", "Bad Name!", "--session", "st-g9",
+                        "--cmd", "echo ok")
+        check("F83 非法 gate 名 exit 2", p_bad.returncode == 2)
+        p_g9 = run_cli("gate", "--name", "pre-gate", "--session", "st-g9",
+                       "--cmd", "echo ok")
+        r_g9 = w.read("st-g9")
+        check("F84 gate 事件含 head 且等于当前 HEAD",
+              p_g9.returncode == 0 and bool(r_g9)
+              and "head" in r_g9[0]["gate"]
+              and len(str(r_g9[0]["gate"]["head"])) == 40
+              and r_g9[0]["gate"]["head"] == _git_head())
+        p_sg = run_cli("gate", "--name", "pre-gate", "--session", "st-stale",
+                       "--cmd", "echo ok")
+        stale_rows = w.read("st-stale")
+
+        def _rewrite_stale(head):
+            for r in stale_rows:
+                if r.get("gate"):
+                    r["gate"]["head"] = head
+            (tmp / "st-stale.jsonl").write_text(
+                "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in stale_rows),
+                encoding="utf-8")
+
+        _rewrite_stale("0" * 40)
+        p_stale = run_cli("run", "--task", "t", "--session", "st-stale",
+                          "--resume", "--prompt", "x",
+                          "--require-gate", "pre-gate",
+                          "--endpoint", "http://127.0.0.1:1",
+                          "--model", "m", "--provider", "p")
+        check("F85 stale gate（head ≠ 当前 HEAD）→ exit 3",
+              p_sg.returncode == 0 and p_stale.returncode == 3
+              and "stale" in p_stale.stderr, p_stale.stderr.strip()[:120])
+        _rewrite_stale("")
+        p_legacy = run_cli("run", "--task", "t", "--session", "st-stale",
+                           "--resume", "--prompt", "x",
+                           "--require-gate", "pre-gate",
+                           "--endpoint", "http://127.0.0.1:1",
+                           "--model", "m", "--provider", "p")
+        check("F86 无 head 的 legacy 事件警告放行（不判 stale）",
+              p_legacy.returncode == 1 and "no head" in p_legacy.stderr,
+              p_legacy.stderr.strip()[:120])
+        p_rec = run_cli("gate-record", "--session", "st-gr", "--name", "rec-gate",
+                        "--exit", "7", "--cmd", "x", "--stdout-tail", "boom")
+        r_gr = w.read("st-gr")
+        check("F87 gate-record 写 fail 事件（不执行命令）",
+              p_rec.returncode == 0 and bool(r_gr)
+              and r_gr[0]["gate"]["verdict"] == "fail"
+              and r_gr[0]["gate"]["exit"] == 7
+              and r_gr[0]["gate"]["stdout_tail"] == "boom")
+        p_rec0 = run_cli("gate-record", "--session", "st-gr", "--name", "rec-gate",
+                         "--exit", "0")
+        check("F87 gate-record exit 0 → pass",
+              p_rec0.returncode == 0
+              and w.read("st-gr")[-1]["gate"]["verdict"] == "pass")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
