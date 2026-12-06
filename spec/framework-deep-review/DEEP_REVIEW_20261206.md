@@ -303,7 +303,7 @@ upstream: [P-175]
 | **批1 实施** | **已完成（P-179）** | 九条全部落地（P1-2 / P1-3 / P1-7 / P0-1 / P2-9 / P2-11 / P2-12 / P2-13 / P2-14）；四文档见 [spec/gate-hardening](../gate-hardening/DESIGN.md)；门禁链与测试读数见其 CHECKLIST §3 |
 | **批1.5 收尾** | **已完成（P-180）** | P1-4「已并入批1」误称订正（未实施）/ P1-8 只前向生效摘要入 AGENTS.md / P2-10 锚点纪律入 AGENTS.md；纯文档 T3，零代码零门禁 |
 | **批1.6 登记** | **已完成（P-181）** | P2-17 入册（§2 条目 + §5 表「待裁决」）/ 回扫 [BLIND_REVIEW_RECONCILIATION](BLIND_REVIEW_RECONCILIATION.md) 两处「并入批1」误称 / P1-4 实证欠账显式标注；纯文档 T3，登记不实施 |
-| **批3 实施** | **已完成（P-182）** | 三项：① `repo_stats` 体积/最长行阈值机械化（`stats.size_policy`，超阈 P2 / exit 1；F25~F27）；② P2-17 选项 A（`GATE_PATHS` 移除 `SPEC_PROCESS.md` + 规则文本同步）；③ P1-4 补实证（232 文件 / 1138 行 / 0 重复 seq / 0 坏 JSON，零实例不实施锁）；四文档见 [spec/gate-scope](../gate-scope/DESIGN.md) |
+| **批3 实施** | **已完成（P-182）** | 三项：① `repo_stats` 体积/最长行阈值机械化（`stats.size_policy`，超阈 P2 / exit 1；F25~F28）；② P2-17 选项 A（`GATE_PATHS` 移除 `SPEC_PROCESS.md` + 规则文本同步）；③ P1-4 补实证（232 文件 / 1138 行 / 0 重复 seq / 0 坏 JSON，零实例不实施锁）；四文档见 [spec/gate-scope](../gate-scope/DESIGN.md) |
 
 **优先级序列（裁定后）**: 批0（停损）→ **P1-6（批2，最高优先，盲审唯一 S2）** ∥ 批1（门禁加固 9 条）→ Phase 2（条件触发）。
 
