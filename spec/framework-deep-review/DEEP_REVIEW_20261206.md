@@ -113,7 +113,8 @@ upstream: [P-175]
 - **改进（裁定：渐进式，2026-12-06 用户裁决）**: **① 受约束拆行**（把「验收标准」长文本移入 per-P 附录文件，主表行压到 ≤500 字符）→ **② 归档分片停止规则**（PROGRESS 超阈值即把 done 行迁入 `PROGRESS-ARCHIVE-YYYYQn.md`；CODE_WIKI banner 迁 `docs/wiki-history/`）→ **③ 执行态派生**（按 DC2.1「执行态可派生」把 done 态迁往事件流 + front-matter，留待后续批）。**①② 为批2 范围，③ 留后续批**。
   - **实施前必须预注册的三项硬约束**（编排者独立核验，盲审未覆盖）: ① **列数恒为 6**——`console_gen.parse_progress`（L164-L174）用 `line.split("|")` 取 `cells[4]/[5]`，仅当 `len(cells) < 6` 才跳过 ⇒ **增列不报错、会静默错位**；② **列序不变**（ID | 事项 | 依据 | 状态 | 优先级 | 验收标准）；③ **依据列 `spec/<feature>/` 链接必须留在行内**——`spec_map.parse_progress_rows`（L104-L122）从整行抓 `SPEC_LINK_RE`（此即 P1-7 的成因）。违反任一条将产生**无门禁可拦的静默错误**。
   - 既有侧车方案（结构化 YAML + 生成视图）作为 ③ 的候选，本批不采纳（必触 `console_gen` + 全量 P 行格式迁移，风险集中）。
-  - **② 的文本载体已于 P-176 批0 落地**：`SPEC_PROCESS.md` v1.7.4 新增「状态载体体积与归档触发」节（阈值 + 四项实施硬约束 + 归档纪律）。**机械计数仍属 Layer-1，待批1 / 批2**。
+  - **①② 已实施（P-178 批2，2026-12-06）**: ① 拆行 = 保留 10 行第 6 列外移 `docs/progress-details/`（主行 ≤500 字符）+ ② 归档 = 167 done 行迁 `PROGRESS-ARCHIVE-2026Q3/Q4`、CODE_WIKI 143 banner + 11 超长行迁 `docs/wiki-history/`；`repo_stats` T4 合并扫描（`progress_tasks` 178）；体量 PROGRESS 62,069 B / CODE_WIKI 158,425 B（均 < 250 KB）。③ 执行态派生仍留后续批。
+  - **② 的文本载体已于 P-176 批0 落地，机械计数已由 P-178 落地**：`SPEC_PROCESS.md` v1.7.4 新增「状态载体体积与归档触发」节，v1.7.6（P-178）补「已实施」路径与冷存储豁免；`repo_stats` T4 已合并扫描分片。
   - session 索引（`sessions.idx` / SQLite）随 ③ 一并评估。
 
 ### P3-9 runner 单文件 1615 行 + stdlib-only
