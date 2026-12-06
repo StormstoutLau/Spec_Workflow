@@ -21,6 +21,7 @@ declared vs 真值 P1；prose 命中值 vs 真值 P2/P3）/ I-7 修正轮产出�
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -384,14 +385,26 @@ def build_truth_set(spec: StatsSpec, root: str) -> tuple[TruthSet, list[CheckRes
     else:
         truth.fs["hooks"] = sum(1 for line in hooks_text.splitlines() if RE_HOOK_ID.match(line))
 
-    # T4: PROGRESS P-号
-    prog_text = _read(os.path.join(root, PROGRESS_PATH))
-    if prog_text is None:
-        results.append(CheckResult("rs-truth", PROGRESS_PATH, "P1", "PROGRESS.md 不可读"))
+    # T4: PROGRESS P-号（主文件 + 归档分片合并计数，P-178 起）
+    # 归档分片 = docs/PROGRESS-ARCHIVE-*.md（冷存储；P-178 DESIGN §4.1）
+    archive_rels = sorted(
+        os.path.relpath(p, root).replace(os.sep, "/")
+        for p in glob.glob(os.path.join(root, "docs", "PROGRESS-ARCHIVE-*.md")))
+    prog_paths = [PROGRESS_PATH] + archive_rels
+    count = 0
+    unreadable = []
+    for rel in prog_paths:
+        txt = _read(os.path.join(root, rel))
+        if txt is None:
+            unreadable.append(rel)
+            continue
+        count += sum(1 for line in txt.splitlines() if RE_P_TASK.match(line))
+    if unreadable:
+        results.append(CheckResult("rs-truth", ", ".join(unreadable), "P1",
+                                   "PROGRESS 归档分片不可读"))
         truth.fs["progress_tasks"] = -1
     else:
-        truth.fs["progress_tasks"] = sum(1 for line in prog_text.splitlines()
-                                         if RE_P_TASK.match(line))
+        truth.fs["progress_tasks"] = count
 
     # T5: hits 直读（M7 唯一活载体，m7_stats 看护其准确性）
     m7_text = _read(os.path.join(root, M7_PATH))
