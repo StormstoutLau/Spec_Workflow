@@ -36,6 +36,9 @@ SPEC_PATH = "SPEC_PROCESS.md"
 RE_RULES_FENCE = re.compile(r"```rules\s*\n(.*?)\n```", re.S)
 RE_RULES_ROW = re.compile(r"^\s*\{id:\s*(RULE-\d+),(.*)\}\s*,?\s*$")
 RE_RECORD_ITEM = re.compile(r"\{[^}]*日期:[^}]*feature:[^}]*事故摘要:[^}]*\}")
+# P-185（P2-6 选项 A）：RULE-1~6 三字段机读化——承载门禁枚举以配置为唯一真值源
+RE_HOOK_ID = re.compile(r"^\s*-\s*id:\s*(\S+)\s*$", re.M)
+RULES_KEYS = ("判据", "承载门禁", "替代纪律")
 
 # --- 表结构契约（I-4 单一真值源 = M7 现行表头） ---
 SAMPLE_COLS = ("#", "日期", "载体", "审查配置", "发现", "形态II复发", "来源")
@@ -484,8 +487,34 @@ def analyze(file, text):
 
 # ---------------------------------------------------------------- P2-11 / P2-14（P-179）
 
+def _hook_ids():
+    """`.pre-commit-config.yaml` 的 hook id 集合（P-185：承载门禁枚举唯一真值源）。"""
+    try:
+        with open(os.path.join(ROOT, ".pre-commit-config.yaml"),
+                  encoding="utf-8", errors="replace") as fh:
+            return set(RE_HOOK_ID.findall(fh.read()))
+    except OSError:
+        return set()
+
+
+def _rule_field(rest, key):
+    """rules 行内取字段值：带引号取引号内，否则取到 , 或 }；未命中返回 None。
+
+    先截断 `拦截记录:` 之后的内容——防记录正文里的键名字面量被误取（R8 F4）。
+    """
+    rest = rest.split("拦截记录:")[0]
+    m = re.search(r"(?:^|,)\s*" + re.escape(key) + r":\s*(\"[^\"]*\"|[^,}]*)", rest)
+    if not m:
+        return None
+    return m.group(1).strip().strip('"').strip()
+
+
 def check_rules(file=None, text=""):
-    """P2-11：SPEC_PROCESS rules 块结构校验 + 0/6 空转 P3（诚实降级提示）。"""
+    """P2-11：SPEC_PROCESS rules 块结构校验 + 0/6 空转 P3（诚实降级提示）。
+
+    P-185：RULE-1~6 须含 判据 / 承载门禁 / 替代纪律（缺 / 空 = P2）；
+    承载门禁 ∈ {「无」} ∪ `.pre-commit-config.yaml` hook id，未知值 = P2。
+    """
     file = file or SPEC_PATH
     m = RE_RULES_FENCE.search(text)
     if not m:
@@ -507,7 +536,7 @@ def check_rules(file=None, text=""):
             results.append(CheckResult("m7-rules", file, "P2",
                                        "%s 缺 拦截记录 数组" % rm.group(1), i))
             continue
-        rows.append((rm.group(1), rec.group(1).strip(), i))
+        rows.append((rm.group(1), rec.group(1).strip(), i, rest))
     ids = [r[0] for r in rows]
     expected = ["RULE-%d" % i for i in range(1, 7)]
     for rid in expected:
@@ -522,7 +551,18 @@ def check_rules(file=None, text=""):
             results.append(CheckResult("m7-rules", file, "P2",
                                        "rules 块越界 id: %s" % rid))
     nonempty = 0
-    for rid, rec, ln in rows:
+    hooks = _hook_ids()
+    for rid, rec, ln, rest in rows:
+        for key in RULES_KEYS:
+            if not _rule_field(rest, key):
+                results.append(CheckResult("m7-rules", file, "P2",
+                                           "%s 缺/空 %s 字段" % (rid, key), ln))
+        gate = _rule_field(rest, "承载门禁")
+        if gate and gate != "无" and gate not in hooks:
+            results.append(CheckResult(
+                "m7-rules", file, "P2",
+                "%s 承载门禁 %r 无法识别（须为「无」或 .pre-commit-config.yaml 中的 hook id）"
+                % (rid, gate), ln))
         if not rec:
             continue
         nonempty += 1
@@ -953,16 +993,26 @@ def run_selftest():
 
         # F17 P2-11：rules 拦截记录结构（V7 —— 结构 P2 / 条目缺键 P2 / 0/6 空转 P3）
         rules_ok = """```rules
-{id: RULE-1, 规则: a, 拦截记录: [{日期: 2026-11-01, feature: demo, 事故摘要: x}]},
-{id: RULE-2, 规则: b, 拦截记录: []},
-{id: RULE-3, 规则: c, 拦截记录: []},
-{id: RULE-4, 规则: d, 拦截记录: []},
-{id: RULE-5, 规则: e, 拦截记录: []},
-{id: RULE-6, 规则: f, 拦截记录: []}
+{id: RULE-1, 规则: a, 判据: "p1", 承载门禁: "无", 替代纪律: "r1", 拦截记录: [{日期: 2026-11-01, feature: demo, 事故摘要: x}]},
+{id: RULE-2, 规则: b, 判据: "p2", 承载门禁: "dc-validator", 替代纪律: "r2", 拦截记录: []},
+{id: RULE-3, 规则: c, 判据: "p3", 承载门禁: "无", 替代纪律: "r3", 拦截记录: []},
+{id: RULE-4, 规则: d, 判据: "p4", 承载门禁: "无", 替代纪律: "r4", 拦截记录: []},
+{id: RULE-5, 规则: e, 判据: "p5", 承载门禁: "无", 替代纪律: "r5", 拦截记录: []},
+{id: RULE-6, 规则: f, 判据: "p6", 承载门禁: "step-enforce", 替代纪律: "无", 拦截记录: []}
 ```"""
         rr = check_rules("x.md", rules_ok)
         expect(not any(r.severity in ("P1", "P2") for r in rr), "F17 rules 结构齐零违规")
         expect(not any(r.severity == "P3" for r in rr), "F17 有真实拦截记录时不提示空转")
+        rr = check_rules("x.md", re.sub(r'判据: "p1", ', "", rules_ok, count=1))
+        expect(any(r.severity == "P2" and "判据" in r.message for r in rr),
+               "F17 缺 判据 字段报 P2")
+        rr = check_rules("x.md", rules_ok.replace(
+            '承载门禁: "step-enforce"', '承载门禁: "bogus-hook"', 1))
+        expect(any(r.severity == "P2" and "承载门禁" in r.message for r in rr),
+               "F17 未知承载门禁报 P2")
+        rr = check_rules("x.md", rules_ok.replace('替代纪律: "r2"', '替代纪律: ""', 1))
+        expect(any(r.severity == "P2" and "替代纪律" in r.message for r in rr),
+               "F17 空 替代纪律 报 P2")
         rr = check_rules("x.md", rules_ok.replace(
             "{日期: 2026-11-01, feature: demo, 事故摘要: x}", "{日期: 2026-11-01}"))
         expect(any(r.severity == "P2" for r in rr), "F17 条目缺键报 P2")
