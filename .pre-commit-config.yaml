@@ -6,9 +6,11 @@
 repos:
   - repo: local
     hooks:
+      # P-179（P2-12）：全部 hook 走 hook_gate.py 包装——失败时把 verdict=fail 写入
+      # 事件流（此前红灯被 pre-commit 吸收，gate 流系统性偏绿）；成功零副作用，退出码原样透传。
       - id: dc-validator
         name: DC contract validator (DC1-DC5 + R7)
-        entry: python scripts/dc_validator.py
+        entry: python scripts/hook_gate.py --name dc-validator -- python scripts/dc_validator.py
         language: system
         # 作用域收窄：排除 .arc（ARC 图存储，P-035 与 dc_validator 目录遍历排除同义）。
         # 缺陷修复（2026-09-26）：原 `\.md$` 会把 tools/arc/data/.arc/decisions/*.md 喂给校验器，
@@ -18,14 +20,16 @@ repos:
       # 设计：spec/m7-hits-block/M7_HITS_DESIGN.md §3.1（files 收窄至 M7 路径）
       - id: m7-stats
         name: M7 ledger hits block validator
-        entry: python scripts/m7_stats.py
+        entry: python scripts/hook_gate.py --name m7-stats -- python scripts/m7_stats.py
         language: system
-        files: ^docs/M7_EVIDENCE_LOG\.md$
+        # P-179（P2-11 触发面，R8 订正）：SPEC_PROCESS 单独改动也校验 rules 块结构
+        # （0/6 空转只 P3；缺号 / 条目缺键 P2）。
+        files: ^(docs/M7_EVIDENCE_LOG\.md|SPEC_PROCESS\.md)$
       # 视图层机械枚举校验器（P-014，DIS-010 处置：声明 = 机械重数外推到视图层）
       # 设计：spec/repo-stats/REPO_STATS_DESIGN.md §3.4（对账作用域 = 视图载体集 ∪ 真值源集）
       - id: repo-stats
         name: View-layer enumeration validator (stats block)
-        entry: python scripts/repo_stats.py
+        entry: python scripts/hook_gate.py --name repo-stats -- python scripts/repo_stats.py
         language: system
         files: ^(CODE_WIKI\.md|README(\.en)?\.md|\.pre-commit-config\.yaml|docs/|spec/|adr/|scripts/)
       # 批次级流程强制校验器（P-024，ADR-0011 出路 A——应走管线批次提交门禁：session 存在 + 决策流非空）
@@ -33,7 +37,7 @@ repos:
       # P-027（2026-09-09）：files 正则扩展 [A-Z0-9_]+_ 前缀——P-003 命名约定前遗留的非标准命名文档纳入扫描
       - id: step-enforce
         name: Step decision-stream enforcement (P-024, ADR-0011 A)
-        entry: python scripts/step_enforce.py
+        entry: python scripts/hook_gate.py --name step-enforce -- python scripts/step_enforce.py
         language: system
         # P-130（U-1 O3 Phase 1）：触发面扩到 session 与 PROGRESS——批次声明、变更 session、
         # 维护模式都需要在提交时被同一解析器看到（spec/framework-deep-review/DESIGN.md §3.4）。
@@ -43,7 +47,7 @@ repos:
       # pass_filenames=false：作用域由 files 正则收窄（源 = PROGRESS + 事件流 + spec 四文档）
       - id: console-gen
         name: Project console generator (derived view, P-043)
-        entry: python scripts/console_gen.py --stage
+        entry: python scripts/hook_gate.py --name console-gen -- python scripts/console_gen.py --stage
         language: system
         pass_filenames: false
         files: ^(docs/PROGRESS\.md|tools/spec_runner/sessions/.*\.jsonl|spec/.*(?:RESEARCH|DESIGN|IMPLEMENTATION|CHECKLIST)\.md)$
@@ -55,7 +59,9 @@ repos:
       # pass_filenames=false：unittest discover 不接收文件名；files 收窄到被测脚本与测试自身
       - id: blackbox-tests
         name: External blackbox regression (tests/, P-111)
-        entry: python -m unittest discover -s tests -v
+        entry: python scripts/hook_gate.py --name blackbox-tests -- python -m unittest discover -s tests -v
         language: system
         pass_filenames: false
-        files: ^(tests/.*\.py|scripts/(step_enforce|spec_map)\.py|tools/spec_runner/spec_runner\.py)$
+        # P-179（P2-13）：触发面扩到 scripts/ 全量——此前只覆盖 step_enforce/spec_map 两脚本，
+        # repo_stats / m7_stats / console_gen 等门禁脚本改动不触发回归。
+        files: ^(tests/.*\.py|scripts/.*\.py|tools/spec_runner/spec_runner\.py)$

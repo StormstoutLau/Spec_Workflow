@@ -24,6 +24,7 @@ U-11（P-144）：合并提交（≥2 父）在 CI 逐提交循环里被跳过�
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import re
@@ -57,6 +58,9 @@ BATCH_BINDING_MIN_P = 129
 # 回退 = 本常量置哨兵值（如 9999 > 全部现存 P）⇒ digest 校验整体降为观察（无红、零其他行为变更）。
 EVIDENCE_MIN_P = 137
 DOC_DIGEST_ALGO = "sha256"
+# P0-1（P-179）：判档 × 路径一致性。命中以下路径而 P 行事项声明 T3 ⇒ exit 1。
+GATE_PATHS = ("scripts/**", "SPEC_PROCESS.md", "spec/doc-contract/PLAN.md",
+              ".pre-commit-config.yaml", ".github/workflows/**")
 
 
 @dataclass
@@ -124,9 +128,15 @@ def _pid_num(pid: str) -> int:
     return int(m.group(1)) if m else -1
 
 
+def _natural_key(s: str) -> list:
+    """R8（P-179）：自然序——`...v10` 须排在 `...v9` 之后（字典序相反，仓内已有同类陷阱测试）。"""
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", s)]
+
+
 def _sessions_for_pid(pid: str) -> list[str]:
     key = pid.lower().replace("-", "")
-    return sorted(p.stem for p in SESSIONS.glob(f"specwf-{key}-*.jsonl"))
+    return sorted((p.stem for p in SESSIONS.glob(f"specwf-{key}-*.jsonl")),
+                  key=_natural_key)
 
 
 # ---------------------------------------------------------------- U-10 C：内容 digest 绑定（P-137）
@@ -151,16 +161,19 @@ def _read_doc_bytes(rel: str, base: str | None, worktree: bool = False) -> bytes
 
 
 def _digest_scope(features) -> list[str]:
-    """digest 作用域 = feature 目录下**四文档命名**（与 FEATURE_RE 同一口径，非四文档不绑）。"""
+    """digest 作用域 = feature 目录下**全部 `*.md`**（P-179 / P1-2）。
+
+    原实现只收四文档命名 ⇒ `MIGRATION.md` / `DEEP_REVIEW_*.md` / `P1_TRIAL_SHEET.md`
+    等非四文档 spec 产物不进入任何字节级完整性绑定。改为全量 `.md` 后，
+    per-file sha256 机制不变，只扩大覆盖面（不新增声明面）。
+    """
     out: list[str] = []
     for feat in sorted(set(features)):
         d = ROOT / "spec" / feat
         if not d.is_dir():
             continue
         for p in sorted(d.glob("*.md")):
-            rel = p.relative_to(ROOT).as_posix()
-            if FEATURE_RE.match(rel):
-                out.append(rel)
+            out.append(p.relative_to(ROOT).as_posix())
     return out
 
 
@@ -253,6 +266,66 @@ def verify_digests(d: Decision, rows: dict, base: str | None) -> tuple[int, list
             errors.append(f"{sid} digest 不匹配（验后改文档）: " + ", ".join(bad))
         checked += 1
     return checked, errors
+
+
+def _check_session_progress_exempt(d: Decision) -> list[str]:
+    """P1-2（P-179）：session-progress 无四文档改动时，finalize 须显式声明 digest 豁免理由。
+
+    只作用于 P≥`EVIDENCE_MIN_P` 的声明 P；历史 session 不重验（per-batch 作用域）。
+    """
+    if d.mode != "session-progress":
+        return []
+    errors: list[str] = []
+    for pid in d.pids:
+        if _pid_num(pid) < EVIDENCE_MIN_P:
+            continue
+        sids = [s for s in _sessions_for_pid(pid) if s in d.sessions]
+        if not sids:
+            continue
+        sid = sids[-1]
+        try:
+            finals = _finalize_decisions(sid)
+        except (OSError, RuntimeError) as e:
+            errors.append(f"{sid} 读取失败: {e}")
+            continue
+        if not finals:
+            # R8（P-179）注释订正：本模式只做内部一致性（require_complete=False），
+            # 补录型 session 可以没有 finalize ⇒ 不适用本豁免检查（原注释「已由内部
+            # 一致性报错」不成立；不新增判据，保持 P-137 起的既有语义）。
+            continue
+        md = (finals[-1].get("input") or {}).get("metadata") or {}
+        if not str(md.get("digest_exempt_reason") or "").strip():
+            errors.append(f"{sid} finalize 缺 metadata.digest_exempt_reason"
+                          f"（session-progress 无四文档改动须显式声明豁免理由）")
+    return errors
+
+
+def _changed_base(base: str) -> set[str] | None:
+    """CI 模式全量变更集（P0-1 需要 scripts/ 等门禁路径；git 失败返回 None）。"""
+    r = _git(["diff", "--name-only", base, "HEAD"])
+    if r.returncode != 0:
+        return None
+    return {_norm(x) for x in (r.stdout or "").splitlines() if x.strip()}
+
+
+def _verify_tier(d: Decision, rows: dict, changed: set[str]) -> list[str]:
+    """P0-1（P-179）：声明 T3 而变更触碰门禁路径 ⇒ 违规（只前向生效）。"""
+    if d.mode not in ("batch", "session", "branch", "batch-registration"):
+        return []
+    hits: list[str] = []
+    for f in sorted(changed):
+        if any(fnmatch.fnmatch(f, pat) for pat in GATE_PATHS):
+            hits.append(f)
+    if not hits:
+        return []
+    errors: list[str] = []
+    for pid in d.pids:
+        row = rows.get(pid) or {}
+        if row.get("tier") == "T3":
+            shown = ", ".join(hits[:5]) + (" …" if len(hits) > 5 else "")
+            errors.append(f"{pid} 声明 T3 但触碰门禁路径: {shown}"
+                          f"（档位与路径不一致 ⇒ 须按 T1 立批或移除门禁改动）")
+    return errors
 
 
 def _run_gate(sid: str, expect: tuple[str, ...] | None = None) -> int:
@@ -508,17 +581,32 @@ def main(argv: list[str]) -> int:
         print(json.dumps(block, ensure_ascii=False, indent=2, sort_keys=True))
         return 0
 
+    if args.base and not args.files:
+        # P1-3（P-179）：人工入口 fail-closed——空输入不得被读成「通过」。
+        print("step-enforce: --base 模式必须显式提供变更文件列表（空输入不等于通过）",
+              file=sys.stderr)
+        print("step-enforce: 用法: python scripts/step_enforce.py --base <ref> <files...>",
+              file=sys.stderr)
+        return 2
+
     files = [_norm(f) for f in args.files]
     if not args.base:
         changed = _local_changed()
         if changed is None:
             print("step-enforce: git error: 无法计算本地变更集", file=sys.stderr)
             return 2
+        all_changed = changed
         # 本地模式以 git 实际变更集为准：pre-commit 会按块传参（单次 argv 可能只是
         # 四文档子集），若信 argv 会把「同一次提交的声明」分块误判（DESIGN §3.3 步 2）。
         files = [f for f in changed
                  if FEATURE_RE.match(f) or SESSION_RE.match(f)
                  or f == "docs/PROGRESS.md"]
+    else:
+        all_changed = _changed_base(args.base)
+        if all_changed is None:
+            print(f"step-enforce: git error: 无法计算 {args.base}..HEAD 变更集",
+                  file=sys.stderr)
+            return 2
     docs = [f for f in files if FEATURE_RE.match(f)]
     sessions = []
     for f in files:
@@ -531,18 +619,23 @@ def main(argv: list[str]) -> int:
 
     try:
         old = _read_progress(args.base) if args.base else _read_progress("HEAD")
-        new = _read_progress("WORKTREE") if args.base else _read_progress("INDEX")
+        # P1-7（P-179）：本地模式与 _local_changed 同源读 WORKTREE——
+        # 原读 INDEX 会在「改了 PROGRESS 未 stage」时解析到 HEAD 旧内容。
+        new = _read_progress("WORKTREE")
     except RuntimeError as e:
         print(f"step-enforce: git error: {e}", file=sys.stderr)
         return 2
 
     branch = args.branch or _branch()
+    rows = spec_map.parse_progress_rows(new)
     d = resolve(docs, sessions, progress_changed, old, new, branch,
                 _whitespace_only(docs, args.base))
     checked, digest_errors = 0, []
-    if not d.errors:      # 声明 / 覆盖 / 完整性已红时不叠加 digest 噪声（同一次修复即可）
-        checked, digest_errors = verify_digests(
-            d, spec_map.parse_progress_rows(new), args.base)
+    if not d.errors:      # 声明 / 覆盖 / 完整性已红时不叠加其它噪声（同一次修复即可）
+        d.errors += _verify_tier(d, rows, all_changed)
+        d.errors += _check_session_progress_exempt(d)
+    if not d.errors:
+        checked, digest_errors = verify_digests(d, rows, args.base)
         d.errors += digest_errors
     if d.errors:
         for e in d.errors:

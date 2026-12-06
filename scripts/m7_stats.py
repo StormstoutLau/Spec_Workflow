@@ -15,7 +15,7 @@
   python scripts/m7_stats.py                              # 校验 docs/M7_EVIDENCE_LOG.md
   python scripts/m7_stats.py --write                      # 校验先行，重数值重写 hits 块
   python scripts/m7_stats.py --write --seed-pre-ledger 6  # hits 块缺失时的 bootstrap
-  python scripts/m7_stats.py --selftest                   # 内嵌自测（16 fixture）
+  python scripts/m7_stats.py --selftest                   # 内嵌自测（18 fixture）
   pre-commit：传入 staged 文件名，非 M7 账本目标即 skip
 """
 from __future__ import annotations
@@ -31,6 +31,11 @@ from dataclasses import dataclass
 # --- 仓库根（脚本位于 <root>/scripts/，与 cwd 无关，I-2） ---
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 M7_PATH = "docs/M7_EVIDENCE_LOG.md"
+# P2-11（P-179）：RULE 拦截记录结构对账（声明载体 = 流程宪法 rules 机读块）
+SPEC_PATH = "SPEC_PROCESS.md"
+RE_RULES_FENCE = re.compile(r"```rules\s*\n(.*?)\n```", re.S)
+RE_RULES_ROW = re.compile(r"^\s*\{id:\s*(RULE-\d+),(.*)\}\s*,?\s*$")
+RE_RECORD_ITEM = re.compile(r"\{[^}]*日期:[^}]*feature:[^}]*事故摘要:[^}]*\}")
 
 # --- 表结构契约（I-4 单一真值源 = M7 现行表头） ---
 SAMPLE_COLS = ("#", "日期", "载体", "审查配置", "发现", "形态II复发", "来源")
@@ -94,6 +99,7 @@ class SampleRow:
     date: str
     findings: str
     form2_count: int
+    raw: str = ""          # 原始行（P2-14 批次中断判据：最后样本引用的最大 P）
 
 
 @dataclass(frozen=True)
@@ -196,16 +202,16 @@ def parse_sample_table(file, text):
     sec = extract_section(text, RE_S1)
     if sec is None:
         return None, [CheckResult("m7-sample", file, "P1", "§1 样本登记表节缺失")]
-    pipe_rows = [(ln, split_cells(l)) for ln, l in sec if l.lstrip().startswith("|")]
+    pipe_rows = [(ln, l, split_cells(l)) for ln, l in sec if l.lstrip().startswith("|")]
     if not pipe_rows:
         return [], [CheckResult("m7-sample", file, "P1", "§1 样本登记表无表行")]
     results = []
-    hln, hcells = pipe_rows[0]
+    hln, _hl, hcells = pipe_rows[0]
     if tuple(hcells) != SAMPLE_COLS:
         results.append(CheckResult("m7-sample", file, "P1",
                                    "§1 表头名序不符契约: %r（期望 %r）" % (hcells, list(SAMPLE_COLS)), hln))
     rows = []
-    for ln, cells in pipe_rows[1:]:
+    for ln, raw, cells in pipe_rows[1:]:
         if _is_sep(cells):
             continue
         if len(cells) != 7:
@@ -227,7 +233,8 @@ def parse_sample_table(file, text):
             results.append(CheckResult("m7-sample", file, "P1",
                                        "形态II复发列无前导整数: %r" % cells[5][:30], ln))
             continue
-        rows.append(SampleRow(int(cells[0]), cells[1], cells[4], int(m.group(1))))
+        rows.append(SampleRow(int(cells[0]), cells[1], cells[4], int(m.group(1)),
+                              raw=raw))
     # 发现列逐行 P 抽取校验（统计聚合在 compute_stats）
     for r in rows:
         _ptok, p_total, lead, nonstd = parse_findings(r.findings)
@@ -475,6 +482,88 @@ def analyze(file, text):
     return results, stats, declared, pre_ledger, spans
 
 
+# ---------------------------------------------------------------- P2-11 / P2-14（P-179）
+
+def check_rules(file=None, text=""):
+    """P2-11：SPEC_PROCESS rules 块结构校验 + 0/6 空转 P3（诚实降级提示）。"""
+    file = file or SPEC_PATH
+    m = RE_RULES_FENCE.search(text)
+    if not m:
+        return [CheckResult("m7-rules", file, "P2", "rules 机读块缺失（RULE-1~6）")]
+    results = []
+    rows = []
+    for i, line in enumerate(m.group(1).splitlines(), 1):
+        s = line.strip()
+        if not s or s == "[" or s == "]":
+            continue
+        rm = RE_RULES_ROW.match(line)
+        if not rm:
+            results.append(CheckResult("m7-rules", file, "P2",
+                                       "rules 行无法解析: %s" % s[:60], i))
+            continue
+        rest = rm.group(2)
+        rec = re.search(r"拦截记录:\s*\[(.*)\]", rest)
+        if rec is None:
+            results.append(CheckResult("m7-rules", file, "P2",
+                                       "%s 缺 拦截记录 数组" % rm.group(1), i))
+            continue
+        rows.append((rm.group(1), rec.group(1).strip(), i))
+    ids = [r[0] for r in rows]
+    expected = ["RULE-%d" % i for i in range(1, 7)]
+    for rid in expected:
+        if rid not in ids:
+            results.append(CheckResult("m7-rules", file, "P2",
+                                       "rules 块缺 %s" % rid))
+        elif ids.count(rid) > 1:
+            results.append(CheckResult("m7-rules", file, "P2",
+                                       "rules 块 %s 重复" % rid))
+    for rid in ids:
+        if rid not in expected:
+            results.append(CheckResult("m7-rules", file, "P2",
+                                       "rules 块越界 id: %s" % rid))
+    nonempty = 0
+    for rid, rec, ln in rows:
+        if not rec:
+            continue
+        nonempty += 1
+        items = [x for x in RE_RECORD_ITEM.findall(rec)]
+        if not items:
+            results.append(CheckResult("m7-rules", file, "P2",
+                                       "%s 拦截记录条目缺 {日期, feature, 事故摘要}" % rid, ln))
+    if rows and nonempty == 0:
+        results.append(CheckResult(
+            "m7-rules", file, "P3",
+            "规则拦截记录 0/%d（P2-11 诚实降级：空记录 ≠ 规则无效；"
+            "不得据此声称非僵尸证据，真实拦截须登记）" % len(rows)))
+    return results
+
+
+def check_staleness(file, srows, today=None, progress_text=""):
+    """P2-14：M7 账本中断提示（>30 天或 >10 个 P 批次）——P3 非阻断。"""
+    if not srows:
+        return []
+    dates = [r.date for r in srows if RE_DATE.match(r.date)]
+    if not dates:
+        return []
+    last_date = max(dates)
+    try:
+        last_d = datetime.date.fromisoformat(last_date)
+    except ValueError:
+        return []
+    today = today or datetime.date.today()
+    days = (today - last_d).days
+    last_row = max(srows, key=lambda r: r.num)
+    last_ps = [int(x) for x in re.findall(r"P-(\d{3})", last_row.raw)]
+    cur_ps = [int(x) for x in re.findall(r"^\|\s*P-(\d{3})\s*\|", progress_text, re.M)]
+    gap = (max(cur_ps) - max(last_ps)) if last_ps and cur_ps else 0
+    if days > 30 or gap > 10:
+        return [CheckResult(
+            "m7-stale", file, "P3",
+            "账本可能中断：距最后样本 %d 天 / %d 个 P 批次（阈值 >30 天或 >10）"
+            "——须登记零发现样本或更新失效重审" % (days, gap))]
+    return []
+
+
 # ---------------------------------------------------------------- --write
 
 def _detect_eol(text):
@@ -509,7 +598,28 @@ def _looks_like_ledger(full):
 
 def run_targets(targets, args):
     all_results = []
+    rules_block = False
+    # P2-11 只对 M7 账本目标生效（selftest fixture / 其他账本副本不读仓内 SPEC_PROCESS，
+    # 保持 I-2 确定性；pre-commit 实际 targets = docs/M7_EVIDENCE_LOG.md）
+    is_m7 = any(os.path.basename(disp).startswith("M7_EVIDENCE_LOG")
+                for disp, _ in targets)
+    # P2-11 触发面（P-179 R8 订正）：单改 SPEC_PROCESS（rules 块）也须触达结构校验，
+    # 否则 rules 结构只在「恰好同时改 M7 账本」时才被检查。
+    is_spec = any(os.path.basename(disp) == "SPEC_PROCESS.md" for disp, _ in targets)
+    if targets and (is_m7 or is_spec):
+        try:
+            spec_text = _read(os.path.join(ROOT, SPEC_PATH))
+        except OSError as e:
+            all_results.append(CheckResult("m7-rules", SPEC_PATH, "P2",
+                                           "SPEC_PROCESS 不可读: %s" % e))
+            rules_block = True
+        else:
+            rr = check_rules(SPEC_PATH, spec_text)
+            all_results += rr
+            rules_block = any(r.severity in ("P1", "P2") for r in rr)
     for disp, full in targets:
+        if os.path.basename(disp) == "SPEC_PROCESS.md":
+            continue          # rules 由上方统一校验；其四文档节不在本工具覆盖
         try:
             text = _read(full)
         except OSError as e:
@@ -517,6 +627,15 @@ def run_targets(targets, args):
             continue
         results, stats, declared, pre_ledger, spans = analyze(disp, text)
         if not args.write:
+            all_results += results
+            if os.path.basename(disp).startswith("M7_EVIDENCE_LOG"):
+                srows, _ = parse_sample_table(disp, text)
+                if srows:
+                    prog_path = os.path.join(ROOT, "docs", "PROGRESS.md")
+                    prog = _read(prog_path) if os.path.exists(prog_path) else ""
+                    all_results += check_staleness(disp, srows, progress_text=prog)
+            continue
+        if rules_block:
             all_results += results
             continue
         # 写守卫（DESIGN §3.4）：非 hits 类阻断 + hits 类不可修复形态 → 拒绝写入
@@ -575,7 +694,7 @@ def main(argv=None):
                     help="校验先行，以机械重数值重写 hits 块（写守卫）")
     ap.add_argument("--seed-pre-ledger", type=int, default=None, metavar="N",
                     help="hits 块缺失时 bootstrap 所需历史基线（= 先于账本的分桶小计合计）")
-    ap.add_argument("--selftest", action="store_true", help="内嵌自测（16 fixture）")
+    ap.add_argument("--selftest", action="store_true", help="内嵌自测（18 fixture）")
     ap.add_argument("files", nargs="*",
                     help="目标文件（缺省 = docs/M7_EVIDENCE_LOG.md；pre-commit 传入 staged 列表）")
     args = ap.parse_args(argv)
@@ -588,7 +707,7 @@ def main(argv=None):
         for f in files:
             norm = f.replace("\\", "/")
             full = f if os.path.isabs(f) else os.path.normpath(os.path.join(ROOT, f))
-            if norm == M7_PATH or _looks_like_ledger(full):
+            if norm in (M7_PATH, SPEC_PATH) or _looks_like_ledger(full):
                 targets.append((f, full))
         if args.files and not targets:
             print("[skip] staged 文件不含 M7 账本目标")
@@ -670,7 +789,7 @@ HITS_VALID = """```hits
 
 
 def run_selftest():
-    """十六 fixture（IMPLEMENTATION §8.1 F1-F16），tempfile 构造于系统临时目录。"""
+    """十八 fixture（IMPLEMENTATION §8.1 F1-F16 + P-179 V7/V8），tempfile 构造于系统临时目录。"""
     import contextlib
     import io
     import shutil
@@ -831,6 +950,44 @@ def run_selftest():
         expect(code16 == 1, "F16 §5 无围栏 --write 拒绝 exit 1")
         expect("存在 §5 节却无 hits 围栏" in buf16.getvalue(), "F16 报人工修复提示")
         expect(open(f16, "rb").read() == before16, "F16 拒绝写入文件字节不变")
+
+        # F17 P2-11：rules 拦截记录结构（V7 —— 结构 P2 / 条目缺键 P2 / 0/6 空转 P3）
+        rules_ok = """```rules
+{id: RULE-1, 规则: a, 拦截记录: [{日期: 2026-11-01, feature: demo, 事故摘要: x}]},
+{id: RULE-2, 规则: b, 拦截记录: []},
+{id: RULE-3, 规则: c, 拦截记录: []},
+{id: RULE-4, 规则: d, 拦截记录: []},
+{id: RULE-5, 规则: e, 拦截记录: []},
+{id: RULE-6, 规则: f, 拦截记录: []}
+```"""
+        rr = check_rules("x.md", rules_ok)
+        expect(not any(r.severity in ("P1", "P2") for r in rr), "F17 rules 结构齐零违规")
+        expect(not any(r.severity == "P3" for r in rr), "F17 有真实拦截记录时不提示空转")
+        rr = check_rules("x.md", rules_ok.replace(
+            "{日期: 2026-11-01, feature: demo, 事故摘要: x}", "{日期: 2026-11-01}"))
+        expect(any(r.severity == "P2" for r in rr), "F17 条目缺键报 P2")
+        rr = check_rules("x.md", "no fence here")
+        expect(any(r.severity == "P2" and "缺失" in r.message for r in rr), "F17 块缺失报 P2")
+        rr = check_rules("x.md", "\n".join(
+            l for l in rules_ok.splitlines() if "RULE-6" not in l))
+        expect(any(r.severity == "P2" and "缺 RULE-6" in r.message for r in rr),
+               "F17 缺号报 P2")
+        rr = check_rules("x.md", re.sub(r"\{日期:[^}]*\}", "", rules_ok))
+        expect(any(r.severity == "P3" and "0/6" in r.message for r in rr), "F17 0/6 空转报 P3")
+
+        # F18 P2-14：账本中断双判据（V8，固定日期 = 确定性）
+        srows18, _ = parse_sample_table("f18.md", MINI)
+        stale = check_staleness("f18.md", srows18, today=datetime.date(2026, 12, 6))
+        expect(any(r.severity == "P3" and "111 天" in r.message for r in stale),
+               "F18 距最后样本 >30 天报 P3")
+        fresh = check_staleness("f18.md", srows18, today=datetime.date(2026, 8, 20))
+        expect(not fresh, "F18 30 天内且批次差小 → 无提示")
+        srows_gap = [SampleRow(1, "2026-12-01", "2P2", 0,
+                               raw="| 1 | 2026-12-01 | 甲 | 自查 | 2P2 | 0 | P-150 |")]
+        gap = check_staleness("f18.md", srows_gap, today=datetime.date(2026, 12, 6),
+                              progress_text="| P-179 | x | y | z | 高 | - |\n")
+        expect(any(r.severity == "P3" and "个 P 批次" in r.message for r in gap),
+               "F18 当前最大 P − 最后样本引用 P >10 报 P3")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

@@ -31,6 +31,7 @@
 
 | P-177 | 批0-E 四项文本订正：判档 sessions 例外 + 行数/节长命令 + 生效时点基线豁免 + 阈值降级经验常量（Layer-0 文档批 · **T3**） | 用户指令「立批0-E（实施四项文本订正）」+ [DEEP_REVIEW v1.4 §5.2 裁定表](../spec/framework-deep-review/DEEP_REVIEW_20261206.md)（P1-9 / P1-10 / P2-15 / P2-16）+ P-176 ⑧ D-1~D-4 | done | 高 | 详见 [P-177 详情](progress-details/P-177.md) |
 | P-178 | P1-6 渐进式 ①②：受约束拆行 + 归档分片（Layer-1 工具批 · **T1**） | 用户指令「立批 2（T1）：执行 P1-6 渐进式拆行与归档分片」+ [DESIGN](../spec/progress-compaction/DESIGN.md) + [DEEP_REVIEW §2 P1-6](../spec/framework-deep-review/DEEP_REVIEW_20261206.md) | done | 高 | T1：拆行（10 行第 6 列外移 `docs/progress-details/`，主行 ≤500 字符）+ 归档（167 done 行 → `PROGRESS-ARCHIVE-2026Q3/Q4`；CODE_WIKI 143 banner + 11 长行 → `docs/wiki-history/`）+ `repo_stats` T4 合并扫描（`progress_tasks` 178）；门禁全绿；回退 R-P178-1；详见 [IMPLEMENTATION](../spec/progress-compaction/IMPLEMENTATION.md) |
+| P-179 | 批1 门禁完备性加固 9 条：digest 扩域 + `--base` fail-closed + WORKTREE 同源 + 档位×门禁路径 + gate 名/新鲜度 + rules 结构/空转 + hook 失败入流 + blackbox 触发面 + 账本中断（Layer-1 工具/门禁批 · **T1**） | 用户指令「继续批 1（T1 门禁加固 9 条）」+ [DESIGN](../spec/gate-hardening/DESIGN.md) + [DEEP_REVIEW §2 / §5.1](../spec/framework-deep-review/DEEP_REVIEW_20261206.md) | done | 高 | T1：九条落地（P1-2 / P1-3 / P1-7 / P0-1 / P2-9 / P2-11 / P2-12 / P2-13 / P2-14）；四文档 + 8 道 Review；selftest 90/90 + 52/52、V1~V9 全绿、门禁链 0；回退 R-P179-1；详见 [IMPLEMENTATION](../spec/gate-hardening/IMPLEMENTATION.md) |
 
 ## 待办事项优先级裁决（2026-10-01 刷新）
 

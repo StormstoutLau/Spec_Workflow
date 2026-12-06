@@ -88,10 +88,11 @@ class BatchBindingTest(unittest.TestCase):
         self._git("add", "-A")
         self._git("commit", "-q", "-m", msg)
 
-    def _append_p_row(self, pid="P-130", status="done", links=("demo",)):
+    def _append_p_row(self, pid="P-130", status="done", links=("demo",),
+                      item="demo batch"):
         text = (self.root / "docs" / "PROGRESS.md").read_text(encoding="utf-8")
         cell = " ".join(f"[spec/{f}/](../spec/{f}/)" for f in links) or "-"
-        row = f"| {pid} | demo batch | run | {status} | 高 | {cell} |\n"
+        row = f"| {pid} | {item} | run | {status} | 高 | {cell} |\n"
         self._write("docs/PROGRESS.md", text + row)
 
     def _pin_wiki(self, pid: str):
@@ -99,10 +100,12 @@ class BatchBindingTest(unittest.TestCase):
         self._write("CODE_WIKI.md", INITIAL_WIKI.replace("P-001 demo", f"{pid} demo"))
 
     def _session(self, sid="specwf-p130-20261026", n=5,
-                 anchor="spec/demo/RESEARCH.md", digest=None, rebind=None):
+                 anchor="spec/demo/RESEARCH.md", digest=None, rebind=None,
+                 exempt=None):
         """五步链；P-137 起可带 finalize `evidence_digest`（U-10 C）。
 
         rebind = (digest, reason)：末次 finalize 之后追加 verify（受控回边）+ 再入 finalize。
+        exempt = session-progress 的 `metadata.digest_exempt_reason`（P-179 / P1-2）。
         """
         rows = []
         for i, step in enumerate(STEPS[:n], 1):
@@ -112,6 +115,8 @@ class BatchBindingTest(unittest.TestCase):
                 md["upstream_impact"] = "none"
                 if digest is not None:
                     md["evidence_digest"] = digest
+                if exempt is not None:
+                    md["digest_exempt_reason"] = exempt
             rows.append(self._row(sid, i, step, i, md))
         if rebind is not None:
             re_digest, reason = rebind
@@ -420,6 +425,77 @@ class BatchBindingTest(unittest.TestCase):
         r2 = self._run([])
         self._assert_pass(r2, "batch-registration")
         self.assertNotIn("digest_bound", r2.stdout)
+
+    # ------------------------------------------------------------ P-179 门禁加固（V1~V5）
+
+    def test_base_without_files_exit_2(self):
+        """V1（P1-3）：--base 但空文件列表 → exit 2（空输入不等于通过）。"""
+        r = self._run([], base="HEAD")
+        self.assertEqual(r.returncode, 2, r.stderr + r.stdout)
+        self.assertIn("空输入", r.stderr)
+
+    def test_unstaged_progress_resolved_from_worktree(self):
+        """V2（P1-7）：PROGRESS 改了未 stage，声明仍按 WORKTREE 解析（原读 INDEX 漏判）。"""
+        self._append_p_row()            # 工作树改动，不 stage
+        rel = self._session()
+        self._write("spec/demo/RESEARCH.md", "# Demo\n\nchanged\n")
+        self._stage("spec/demo/RESEARCH.md", rel)
+        self._assert_pass(self._run(["spec/demo/RESEARCH.md"]), "batch")
+
+    def test_t3_touching_gate_path_fails(self):
+        """V3（P0-1）：事项声明 T3 而变更触碰 scripts/** → exit 1。"""
+        self._append_p_row(item="demo batch T3")
+        rel = self._session()
+        self._write("spec/demo/RESEARCH.md", "# Demo\n\nchanged\n")
+        self._write("scripts/step_enforce.py",
+                    (self.root / "scripts" / "step_enforce.py").read_text(
+                        encoding="utf-8") + "\n# touched\n")
+        self._stage("docs/PROGRESS.md", "spec/demo/RESEARCH.md",
+                    "scripts/step_enforce.py", rel)
+        self._assert_fail(self._run(["docs/PROGRESS.md", "spec/demo/RESEARCH.md",
+                                     "scripts/step_enforce.py", rel]),
+                          "声明 T3 但触碰门禁路径")
+
+    def test_t1_touching_gate_path_passes(self):
+        """V3（P0-1）反例：同路径声明 T1 → pass（只拦 T3 误判档）。"""
+        self._append_p_row(item="demo batch T1")
+        rel = self._session()
+        self._write("spec/demo/RESEARCH.md", "# Demo\n\nchanged\n")
+        self._write("scripts/step_enforce.py",
+                    (self.root / "scripts" / "step_enforce.py").read_text(
+                        encoding="utf-8") + "\n# touched\n")
+        self._stage("docs/PROGRESS.md", "spec/demo/RESEARCH.md",
+                    "scripts/step_enforce.py", rel)
+        self._assert_pass(self._run(["docs/PROGRESS.md", "spec/demo/RESEARCH.md",
+                                     "scripts/step_enforce.py", rel]), "batch")
+
+    def test_digest_includes_extra_md_p137(self):
+        """V4（P1-2）：feature 目录非四文档 .md 进入 digest；验后改它 → exit 1。"""
+        self._write("spec/demo/MIGRATION.md", "# M\n\nv1\n")
+        self._append_p_row(pid="P-137", links=("demo",))
+        self._write("spec/demo/RESEARCH.md", "# Demo\n\nchanged\n")
+        dig = self._doc_digest("demo")
+        self.assertEqual(sorted(dig["files"]),
+                         ["spec/demo/MIGRATION.md", "spec/demo/RESEARCH.md"])
+        rel = self._session("specwf-p137-20261027", digest=dig)
+        self._stage("docs/PROGRESS.md", "spec/demo/RESEARCH.md",
+                    "spec/demo/MIGRATION.md", rel)
+        self._assert_pass(self._run([]), "batch")
+        self._write("spec/demo/MIGRATION.md", "# M\n\nv2\n")
+        self._stage("spec/demo/MIGRATION.md")
+        self._assert_fail(self._run([]), "digest 不匹配")
+
+    def test_session_progress_exempt_reason_p137(self):
+        """V5（P1-2）：session-progress 且 P≥137 → 缺豁免理由红 / 带理由绿。"""
+        self._append_p_row(pid="P-137", links=("demo",))
+        self._commit("base batch")
+        rel = self._session("specwf-p137-20261027")
+        self._stage(rel)
+        self._assert_fail(self._run([rel]), "digest_exempt_reason")
+        rel = self._session("specwf-p137-20261027",
+                            exempt="仅补录 session 证据，无四文档改动")
+        self._stage(rel)
+        self._assert_pass(self._run([rel]), "session-progress")
 
     def test_git_error_returns_2(self):
         root = Path(tempfile.mkdtemp(prefix="p130_nogit_"))

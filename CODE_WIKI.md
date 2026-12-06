@@ -1,6 +1,7 @@
 # Spec_Workflow Code Wiki
 
-> **Wiki 版本**: v1.252（2026-12-06 **P-178「批2 · P1-6 渐进式 ①②」· Layer-1（T1）**（用户指令「立批 2（T1）：执行 P1-6 渐进式拆行与归档分片」）：**① 拆行** = PROGRESS 保留 11 行（P-157 + P-169~P-178），其中 10 条第 6 列外移 `docs/progress-details/`（主行 ≤500 字符；P-178 为新增行、第 6 列内联）；**② 归档** = 167 done 行 → `docs/PROGRESS-ARCHIVE-2026Q3.md`（60 行）/ `-2026Q4.md`（107 行）；本文件 v1.084~v1.250 banner（142 条）→ `docs/wiki-history/CODE_WIKI-banners-v1.084-v1.250.md`，11 条 >3,000 字符正文行 → `CODE_WIKI-index-details.md`；**③ 计数适配** = `repo_stats` T4 合并扫描主文件 + `PROGRESS-ARCHIVE-*.md`（唯一代码改动；`progress_tasks` 178 = 178）；**④ 体量读数** = PROGRESS **63,051 B / 最长行 1,031**；CODE_WIKI **160,637 B / 最长行 2,773**（均 < 250 KB / 8,000 字符）；**⑤ 门禁** = dc / repo / m7 / console / step-gate / verify-anchor / step_enforce 全 0；**⑥ 回退** R-P178-1（分片并回 + 删附录/分片 + T4 恢复 + 视图回写）；**⑦ 边界** = 分片/详情为冷存储只读、不适用 250 KB 阈值（读取 = 机械扫描 + 定点检索）；不追溯历史 P 行与档位判定；③ 执行态派生留后续批；**⑧ ADR-0010** = Layer-1 / 用户指令 / 可逆（R-P178-1）。）
+> **Wiki 版本**: v1.253（2026-12-06 **P-179「批1 门禁完备性加固 9 条」· Layer-1（T1）**（用户指令「继续批 1（T1 门禁加固 9 条）」）：**① 判档** = T1——触碰 `scripts/**`（spec_map / step_enforce / m7_stats / hook_gate）+ `tools/spec_runner/spec_runner.py` + `.pre-commit-config.yaml`；**② 九条落地** = P1-2 digest 扩到 feature 目录全部 `*.md` + session-progress `digest_exempt_reason` / P1-3 `--base` 空 files ⇒ exit 2 / P1-7 本地 PROGRESS 读 WORKTREE / P0-1 T3 + 门禁路径 ⇒ exit 1（只前向）/ P2-9 gate 名格式 + head 新鲜度 + `gate-record` / P2-11 rules 结构 P2 + 0/6 空转 P3（诚实降级文本）/ P2-12 六 hook 走 `hook_gate.py`（失败入流 + 退出码透传）/ P2-13 blackbox 触发面扩 `scripts/.*\.py` / P2-14 账本中断双判据 P3；**③ 测试** = runner selftest **90/90**、m7_stats **52/52**、test_batch_binding **34**、test_hook_gate **4**（V1~V9）；**④ 回写** = PROGRESS P-179（P 行 178 → 179）+ 本版（`progress_tasks` 179 / `spec_feature_dirs` 50 / `scripts` 12）+ DEEP_REVIEW 九条标「已实施」+ CONSOLE + M7 样本 #51 + session `specwf-p179-20261206`；**⑤ 门禁** = 三校验器 / console / pre-commit / step-gate / verify-anchor / step_enforce 全 0（读数见 [CHECKLIST §3](./spec/gate-hardening/CHECKLIST.md)）；**⑥ 回退** R-P179-1；**⑦ 边界** = 不新增 RULE / 不改 DC1-DC5 / 不弱化既有门禁 / gate 无静态白名单（格式 + 会话内名 + head）；**⑧ ADR-0010** = Layer-1 / 用户指令 / 可逆（R-P179-1）。）
+> **Wiki 版本**: v1.252（2026-12-06 **P-178「批2 · P1-6 渐进式 ①②」· Layer-1（T1）**（用户指令「立批 2（T1）：执行 P1-6 渐进式拆行与归档分片」）：**① 拆行** = PROGRESS 保留 11 行（P-157 + P-169 起 10 行至 P-178），其中 10 条第 6 列外移 `docs/progress-details/`（主行 ≤500 字符；P-178 为新增行、第 6 列内联）；**② 归档** = 167 done 行 → `docs/PROGRESS-ARCHIVE-2026Q3.md`（60 行）/ `-2026Q4.md`（107 行）；本文件 v1.084~v1.250 banner（142 条）→ `docs/wiki-history/CODE_WIKI-banners-v1.084-v1.250.md`，11 条 >3,000 字符正文行 → `CODE_WIKI-index-details.md`；**③ 计数适配** = `repo_stats` T4 合并扫描主文件 + `PROGRESS-ARCHIVE-*.md`（唯一代码改动；`progress_tasks` 178 = 178）；**④ 体量读数** = PROGRESS **63,051 B / 最长行 1,031**；CODE_WIKI **160,637 B / 最长行 2,773**（均 < 250 KB / 8,000 字符）；**⑤ 门禁** = dc / repo / m7 / console / step-gate / verify-anchor / step_enforce 全 0；**⑥ 回退** R-P178-1（分片并回 + 删附录/分片 + T4 恢复 + 视图回写）；**⑦ 边界** = 分片/详情为冷存储只读、不适用 250 KB 阈值（读取 = 机械扫描 + 定点检索）；不追溯历史 P 行与档位判定；③ 执行态派生留后续批；**⑧ ADR-0010** = Layer-1 / 用户指令 / 可逆（R-P178-1）。）
 > **Wiki 版本**: v1.251（2026-12-06 **P-177「批0-E 四项文本订正」· Layer-0（T3）**（用户指令「立批0-E（实施四项文本订正）」）：**① 判档** = T3——改动路径 = `SPEC_PROCESS.md` / `spec/framework-deep-review/**` / `docs/PROGRESS.md` / `CODE_WIKI.md` / `docs/CONSOLE.md` / session；**D-1 例外与本批同批成文**（`tools/spec_runner/sessions/**` 已明确排除出 Layer-1 路径集）⇒ Layer-0 成立；强制升级五条逐条不命中（未改 RULE-1~6 与 DC4 `rules` 块 L534-L543、未改 DC1-DC5、未新增/弱化门禁〔判档规则自述非机械门禁〕、未变更真值源定义、无破坏性契约变更）；**例外不追溯**（P-175 / P-176 不重判）。**② 四项实施（SPEC_PROCESS v1.7.4 → v1.7.5）** = **P1-9（D-1）** L561 增 `tools/spec_runner/sessions/**` 证据工件例外（其余 `tools/**` 仍 Layer-1）；**P1-10（D-2）** 新增「全文行数 + 最大二级节长度」现场重数命令（L528 指针改指该命令；实测 `661 129` 未触发，文档不记录读数）；**P2-15（D-3）** 边界段新增「生效时点基线豁免」（基线读数仅指向 PROGRESS P-176 ⑧、规则层不硬编码；批2 前对基线载体暂停「必须立归档批」）；**P2-16（D-4）** 阈值降级「**经验常量（待校准）**」——删 token-窗口估算依据、撤不实 P-167 引用（session a 本体 append-only 不改，订正注记于文档 + P-177），数值不变。**③ 回写** = DEEP_REVIEW §2 四条标「已实施」+ §5.2 实施状态行；PROGRESS **P-177**（P 行 176 → 177）；本版（`progress_tasks` 176 → 177 + 树行/§9 行计数）；CONSOLE（hook 重生成）；session `specwf-p177-20261206`。**④ 边界（诚实）** = 未实施归档动作、未改 `repo_stats`/`console_gen`/`spec_map`/runner、零代码零新门禁；阈值数值不变；历史批次不追溯；D-1 例外的判据 = L556 已将 session 列为 T3 必需工件（文本澄清而非档位放宽）。**⑤ ADR-0010** = Layer-0 / 用户指令 / 纯文档可逆（R-P177-1）。）
 > **历史 banner 归档（P-178）**: v1.084~v1.250（142 条）已迁至 [docs/wiki-history/CODE_WIKI-banners-v1.084-v1.250.md](./docs/wiki-history/CODE_WIKI-banners-v1.084-v1.250.md)（冷存储，只读；读取形态 = 定点检索，不作整文件读入）。
 > **覆盖对象**: 本仓库全部文档与工具（宪法 SPEC_PROCESS v1.5、ADR-0004~0011 八份、Discovery 007 v1.3 + DIS-007~010、断言证据框架 v1.4.2 + 事实核查框架 v1.0 + 决策记录契约 v1.1、6 个模板（四件套 + ADR + 决策矩阵）、M7 证据账本（含 §5 hits 机读块）、discoveries 索引、PROGRESS、dev-log ×29、spec/ 三十八 feature 目录、`tools/spec_runner/`（P-019 归巢）、`tools/arc/`（P-035 ARC 决策图谱 + **P-048** `arc_drift_check.py` 快照漂移核查）、`scripts/dc_validator.py` + `scripts/m7_stats.py` + `scripts/repo_stats.py` + `scripts/pf_m7_eval.py` + `scripts/deepeval_m7_eval.py` + `scripts/step_enforce.py` + `scripts/console_gen.py`（P-043 项目控制台）+ `scripts/spec_map.py`（P-047 映射唯一实现）+ `scripts/downstream_compliance.py`（P-049 下游符合性 J-1~J-4 检查 + 判定表骨架）+ `scripts/rework_graph_check.py`（P-051 回写返工图对账器）+ `tests/`（P-111 外置黑盒回归）+ `.pre-commit-config.yaml` 六 hook + `.github/workflows/ci.yml`（P-070 L2 CI 门禁：远程复验六 hook 等价命令 + 内嵌自测 + P-111 外置黑盒））
@@ -69,8 +70,8 @@ f:\Spec_Workflow/
 │   ├── DECISION_RECORD_CONTRACT.md       # 决策记录契约 v1.2（draft-candidate，FWK-DECISION-RECORD：schema 八字段 + §1.1 C-1 闭集三键 + §1.2 C-2 support 四态 + 三载体映射 + I-1~I-5，Semantica schema 吸收；P-016 建立 / P-171 升版）
 │   ├── EXTERNAL_VALIDITY_PREREG.md       # 外部有效性预注册 v1.1（FWK-EXTERNAL-VALIDITY：多基线单案例 + 10 项指标〔M1-M5 判据 + M6-M10 辅助〕；G-11b 触发，registered/unexecuted）
 │   ├── PMO_TASK_ASSIGNMENT_HANDBOOK.md   # 外部资料快照（P-164：PMO 任务分派流程与研发角色手册 35 页转换稿 + 附录 A 转换批注；非本仓权威，冲突以源 PDF 为准）
-│   └── M7_EVIDENCE_LOG.md                # M7 证据账本（唯一活载体；样本 1-50 + §5 hits 机读块，形态 II 124 处）
-│   ├── PROGRESS.md                       # 待办登记（P-001~P-178 在册 178 项；167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表仅保留 P-157 + P-169~P-178 共 11 行；P-178 拆行）
+│   └── M7_EVIDENCE_LOG.md                # M7 证据账本（唯一活载体；样本 1-51 + §5 hits 机读块，形态 II 136 处）
+│   ├── PROGRESS.md                       # 待办登记（P-001~P-179 在册 179 项；167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表仅保留 P-157 + P-169~P-179 共 12 行；P-178 拆行）
 │   ├── rework-graph.json                 # 返工图真值源（P-051：forks=[] + 1 条 non_rework 豁免；与 scripts/rework_graph_check.py 对账）
 │   ├── adr/README.md                     # ADR 索引（命名空间权威 = ADR-0007 附录 A）
 │   ├── discoveries/README.md             # 发现三态索引（DIS-007~010；DR-6 追记）
@@ -87,17 +88,17 @@ f:\Spec_Workflow/
 │   ├── spec_map.py             # feature ↔ P 映射的**唯一实现**（P-047，C-16/I-10 语义同源：`wiki_pid_map`（CODE_WIKI §9 行标注，优先）/ `progress_pid_map`（PROGRESS 行内链接，兜底）/ `build_pid_map`；被 console_gen 与 step_enforce 共同复用，stdlib only）
 │   ├── downstream_compliance.py # 下游符合性检查（P-049：ADR-0006 §D **J-1~J-4** 可复算检查器 + `--emit-table` 判定表三列骨架；只读消费仓、只写 stdout；三态 exit 0/1/2；**不接三校验器**——守 ADR-0006 §D「纪律 + 可复算命令」定位）
 │   ├── rework_graph_check.py   # 回写返工图对账器（P-051：`docs/rework-graph.json` ↔ `sessions/*.jsonl` **三段式「声明→实测→对账」**；关键信号 = fork 复制行保留源 `session` 名 ⇒ 孤儿扫描可机械检出；判定表 **19 条** + selftest **30/30**；**对仓库只读 stdlib**、**不接三校验器/门禁**——同 downstream_compliance 先例）
-│   └── decision_record_lint.py # 决策记录 lint（P-171：C-1/C-2 **警告级**——显式声明作用域 / C1a~C1d + C2 / 恒 exit 0；不接三校验器与六 hook，契约 I-5）
-├── tests/                       # 外置黑盒回归（P-111：step_enforce 包装层 + spec_map 契约；stdlib unittest，CI + 第 6 道 pre-commit hook blackbox-tests）
-│   ├── __init__.py
-│   ├── test_hook_blackbox.py    # 15 用例：step_enforce CLI 9 + spec_map 3 + guard proof 3
-│   └── test_decision_record_lint.py # 9 用例：C1a~C1d + C2 + 作用域越界 + 恒 exit 0（P-171）
+│   ├── decision_record_lint.py # 决策记录 lint（P-171：C-1/C-2 **警告级**——显式声明作用域 / C1a~C1d + C2 / 恒 exit 0；不接三校验器与六 hook，契约 I-5）
+│   └── hook_gate.py            # pre-commit hook 失败入流 wrapper（P-179 / P2-12：执行原命令并透传退出码；**仅失败**调 `spec_runner gate-record` 写 fail 事件；session = `SPECWF_SESSION` > 分支 `pNNN` 最新 > `hooklog-local`；记录失败不改退出码）
+├── tests/                       # 外置黑盒回归（P-111；7 测试文件 + harness；stdlib unittest，CI + 第 6 道 pre-commit hook blackbox-tests）
+│   └── test_*.py                # test_hook_blackbox 15 / test_batch_binding 34（含 P-179 V1~V5）/ test_hook_gate 4（P-179 V9）/ test_decision_record_lint 9 / test_runner_integration / test_runner_mutation
 ├── tools/
-│   ├── spec_runner/            # Spec_Runner 薄壳 runner 归巢（P-019：spec_runner.py + README + sessions/ 事件流 + templates/×2——原独立仓库 F:\Spec_Runner 并入，8 文件 hash 核对一致；外仓冻结存档；spec_runner.py **v1.8.0**（P-069：新增只读子命令 `backflow-audit` + 受控回边受理 + selftest 63/63；**P-089：`fork` 注册扩展——可选三件 all-or-none 直写返工图 + selftest 63/63 → 71/71**）；现行 **v1.11.0**（P-132：`step-gate` 显式 `--expect` / `--legacy`；selftest 83/83））
+│   ├── spec_runner/            # Spec_Runner 薄壳 runner 归巢（P-019：spec_runner.py + README + sessions/ 事件流 + templates/×2——原独立仓库 F:\Spec_Runner 并入，8 文件 hash 核对一致；外仓冻结存档；spec_runner.py **v1.8.0**（P-069：新增只读子命令 `backflow-audit` + 受控回边受理 + selftest 63/63；**P-089：`fork` 注册扩展——可选三件 all-or-none 直写返工图 + selftest 63/63 → 71/71**）；现行 **v1.11.1**（P-170 编码加固；P-179：gate 名格式 + `gate.head` 新鲜度 + `gate-record` 子命令；selftest 90/90））
 │   └── arc/                    # ARC 决策图谱薄壳（P-035 + **P-048**：arc_wrap.py 白名单封装（skill/init-agent 崩溃面拦截）/ arc_prelink.py 预链接（ADR 依赖簇→depends_on）/ **arc_drift_check.py 快照漂移核查**（ADR-0006 §D **J-3 本仓实例**，零 ARC 二进制依赖、**不接门禁**）/ arc.sha256.md 版本固化（0.8.0）/ data/.arc **8 ADR 图**（7 depends_on 边，**导入时点快照、不追平**——增量 `import` 只追加不更新）；**D6 不接门禁**）
 └── spec/
     ├── framework-deep-review/  # 框架深度评审与前沿对标（P-128：RESEARCH v1.0，28A+20B+6C+9H；两个 P0 门禁缺口实测；升级序 P0 → P1 → P2；图升级后置；P-129 U-1 方案分析 → P-130 O3 Phase 1 门禁；P-131 U-2 边界 129 + 5 例注入；P-132 runner 显式声明，selftest 83/83；P-133 五报告落档（附录 D）；P-175 外部深度评审落档（`DEEP_REVIEW_20261206.md` v1.0 / in-review：11 条问题〔P0×2 / P1×3 / P2×3 / P3×3〕+ 推广选型〔LangGraph 首选 / Orca 盲区标阻塞〕）；P-175 续 **盲审 rubric**（`BLIND_REVIEW_RUBRIC.md` v1.1 / verified：输入面隔离协议 + D1~D8 八维度 + 严重度按证据类别机械映射〔机制分析上限 S3〕+ 对账四类 + 自身失效条件；**首次执行完成**——`BLIND_REVIEW_REPORT.md` v1.0 / verified〔12 条发现，全新上下文子代理评审〕+ `BLIND_REVIEW_RECONCILIATION.md` v1.1 / verified〔A 类 6 交叉验证 / B 类 2 分歧**已裁决** / C 类 5 新发现**已入册** / 1 例证伪；§4.1 三批组织〕；**裁定落档** = DEEP_REVIEW v1.3〔§2 P1-4 降 P2 + P1-5 补 48 样本计数 + P1-6 渐进式与三项硬约束 + C 类五条 P2-11~P2-14 / P3-12 + §5.1 裁定表 + §5 外部对照与 Orca 两行关闭〕；**外部对照** = `EXTERNAL_BENCHMARK_20261206.md` v1.0〔六对象 × 八维，S1 官方直读；净结论 = 规格/档位/机械门禁/证据链四者同具备仅本仓；Orca 定位 = ADE 执行宿主非编排引擎，阻塞解除不迁移〕））
     ├── progress-compaction/    # 状态载体渐进式压缩（P-178：受约束拆行〔第 6 列 > 500 字符外移 docs/progress-details/，列数恒 6 / 列序不变 / 依据列链接留行内〕+ 归档分片〔167 done 行 → PROGRESS-ARCHIVE-2026Q3/Q4〕+ repo_stats T4 合并扫描；分片/详情冷存储豁免；回退 R-P178-1）
+    ├── gate-hardening/         # 批1 门禁完备性加固 9 条（P-179：P1-2 digest 扩域 + session-progress 豁免 / P1-3 `--base` fail-closed / P1-7 WORKTREE 同源 / P0-1 T3×门禁路径 / P2-9 gate 名与 head 新鲜度 / P2-11 rules 结构 / P2-12 hook 失败入流 / P2-13 blackbox 触发面 / P2-14 账本中断；四文档 + V1~V9；回退 R-P179-1）
     ├── templates/              # 6 个标准模板（四件套 + ADR_TEMPLATE + DECISION_MATRIX_TEMPLATE，P-003 Step F + P-058）
     ├── stage-tooling-contract/ # 分阶段工具与提示词契约调研（P-107 立项 / P-115 核验 / P-161 外部锚点 / P-162 阶段映射补充 / P-163 取证字段形态化：RESEARCH **v1.5**——Step × 最小工具集 × 可核验硬约束 × 证据出口；四类重点 = 学术源分层 / TDD 双要素 / taste 可审查化 / 学术推理八条；v1.3 = §6.5 分阶段外部锚点与七维取证；v1.4 = §6.6 社区阶段映射对照（Spec Kit / OpenSpec / BMAD）；v1.5 = §6.7 契约取证字段形态化与前瞻预注册（P-163：6 样本核对 + C-13 F1-F5 + 预注册；A 23 / B 9 / C 13））
     ├── doc-contract/PLAN.md    # 文档规范改造方案 v1.9.2（verified，P-003 done + P-052 DC2 判别规则扩宽 + **P-042 v1.8 §1 新增 DC2.1 任务状态词表（+「来源」列）** + **P-106 v1.9 §1 新增 DC5 版本引用一致性** + **P-109 v1.9.1 §1 DC1 front-matter 位置约定注**）
@@ -740,7 +741,7 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
 | [docs/PMO_TASK_ASSIGNMENT_HANDBOOK.md](./docs/PMO_TASK_ASSIGNMENT_HANDBOOK.md) | 外部资料快照（P-164）：PMO 任务分派流程与研发角色手册 35 页转换稿（12 角色花名册 / 标准流程与 2 个固定关卡 / 派活七要素模板 / 档案四件 / 红线）+ **附录 A 转换批注**（四条可借鉴：派活文件范围与完成标准、阻塞/待确认升状态词、最少必需关卡=2、失败 2 次即停与授权留痕；四条不借：12 角色花名册 / `docs/pmo/` 档案 / 覆盖率门槛 / 飞书同步）；**非本仓权威**，冲突以源 PDF 为准 |
 | [docs/M7_EVIDENCE_LOG.md](./docs/M7_EVIDENCE_LOG.md) | M7 证据账本：审查对比臂样本①-㊼ + 形态 II 复发分桶（117 处/7 字段类型）+ §5 hits 机读块 + 命中率 baseline（唯一活载体，ADR-0007 D1） |
 | [docs/discoveries/README.md](./docs/discoveries/README.md) | 发现三态索引：DIS-007（toolized）/ DIS-008（open）/ DIS-009（resolved）/ DIS-010（toolized）；维护纪律含首次重审记录（2026-08-19） |
-| [docs/PROGRESS.md](./docs/PROGRESS.md) | 待办登记：P-001~P-178 在册 178 项（167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表保留 P-157 + 最近 10 批；P-178 拆行；历史详情见 [索引详情](./docs/wiki-history/CODE_WIKI-index-details.md)） |
+| [docs/PROGRESS.md](./docs/PROGRESS.md) | 待办登记：P-001~P-179 在册 179 项（167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表保留 P-157 + 最近 11 批；P-178 拆行；历史详情见 [索引详情](./docs/wiki-history/CODE_WIKI-index-details.md)） |
 | [tests/test_hook_blackbox.py](./tests/test_hook_blackbox.py) | 外置黑盒回归（P-111：step_enforce 包装层 9 类 CLI 契约 + spec_map 3 类契约 + guard proof ×3；stdlib unittest，CI + 第 6 道 pre-commit hook blackbox-tests） |
 | [docs/CONSOLE.md](./docs/CONSOLE.md) | 项目控制台（**纯派生视图**：双主键分层（feature 分组 / P 卡片）+ 三级行动队列 Needs Attention→Ready to Verify→Recommended + Mermaid 三视图（决策链 stateDiagram / 架构 flowchart）+ 派生状态机（状态取 PROGRESS 原词，I-7）；**P-044 增补** = feature 表**描述列**（制品 H1 优先链，C-9）+ **§5.1 per-feature 流程默认折叠**（锚点目录 + 折叠块，排除 Mermaid `click`，C-10）+ 架构图**「显式关系」口径**（hook→script + script→真值源 + import 边，C-12）+ **I-8 显式缺口**（未声明脚本清单）；**P-046 承载修复与步骤表** = hook 链**弃表格改逐 hook 列表块**（`id` —— `name` 作用 / 命令 / 触发范围（正则独立成行）/ 传入文件名三态，C-13）+ §5.1 折叠块内**步骤级动态描述六列表**（步骤 / 制品 / 主题 / 创建时间 / 简要描述 / 修改历史，事件流主源，C-14）+ **I-9 承载安全**（表格单元格外部文本一律过 `_cell()`；长无断点 token 不入表格单元格）；**P-047 = 锚点双属性（C-15）+ 映射改调共享模块**（`spec_map` 为映射唯一实现，§9 行标注优先 → PROGRESS 兜底 → `—`；I-10 语义同源）——产物 **722 行 / 44526 B**（双属性锚 26/26；import 边首次非空）；`scripts/console_gen.py` 生成，pre-commit `console-gen` 提交即刷新，P-043 / P-044 / P-046 / P-047） |
 | [docs/adr/README.md](./docs/adr/README.md) | ADR 本地索引（命名空间权威 → ADR-0007 附录 A） |
@@ -786,6 +787,7 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
 | [spec/ci-gate/](./spec/ci-gate/) | P-070 历史详情（P-178 拆行；全文见 [索引详情](./docs/wiki-history/CODE_WIKI-index-details.md)） |
 | [spec/iteration-backflow/](./spec/iteration-backflow/) | P-058 迭代回写形态件（**DESIGN v1.0** + RESEARCH v1.0 + IMPLEMENTATION v1.0 + CHECKLIST v1.0——把 [P-042 §7.19](spec/project-console/RESEARCH.md) 三处缺口**定形**：**四元登记块**（判据 / 触发条件 / 当前倾向 / 证据等级）落 SPEC_PROCESS **v1.4 → v1.5** 新增「迭代收敛与未决项登记」节 + **净收敛纪律**（每轮须关闭 ≥1 未决项或新开必带触发条件，否则不予立项）+ **Type-1/2 委派**（可逆项先做再改、不启动矩阵）+ **新建 DECISION_MATRIX_TEMPLATE**（选项 × 七维度 + 收敛出口 + R7 同构）⇒ 模板 5→6；**不新增 RULE 编号**（不触 DC4 扩权，无需 ADR）/ **零代码** / **不接门禁**） |
 | [spec/progress-compaction/](./spec/progress-compaction/) | P-178 渐进式拆行与归档分片（RESEARCH v1.0 + DESIGN v1.0 + IMPLEMENTATION v1.0 + CHECKLIST v1.0 accepting；判档 T1：受约束拆行 + 季度分片 + repo_stats T4 合并扫描） |
+| [spec/gate-hardening/](./spec/gate-hardening/) | P-179 批1 门禁完备性加固 9 条（RESEARCH v1.0 + DESIGN v1.0 + IMPLEMENTATION v1.0 + CHECKLIST v1.0 accepting；判档 T1：digest 扩域 / 入口 fail-closed / 档位×路径 / gate 新鲜度 / rules 结构 / hook 失败入流 / 触发面 / 账本中断） |
 | [spec/templates/RESEARCH_TEMPLATE.md](./spec/templates/RESEARCH_TEMPLATE.md) | Step 2 调研文档模板 |
 | [spec/templates/DESIGN_TEMPLATE.md](./spec/templates/DESIGN_TEMPLATE.md) | Step 3 设计文档模板（含不变式与职责边界） |
 | [spec/pmo-rpc-reuse/](./spec/pmo-rpc-reuse/) | P-165 PMO 手册对 RPC 框架（D6/D7）的复用价值分析（RESEARCH **v1.1**，**20A+5B+7C+3H**）：E1 直读 `D:\RPC`（任务卡实键无 `depends_on` / 文件范围为散文 / accept-golden 主控独立断言 / OPEN-ISSUES 160 行·✅156·仍开 4）+ E2 转引既有跨仓调研；**B1** 增量只在编排层最小可视化 + 停止规则 / **B2** RPC 在完成标准机械性与授权机读化上已强于 PMO / **B3** 形态级补位；**v1.1 补 §8 编排机制对照** = CAP / acpx / A2A / arXiv 2505.14569（T1 单源）+ RPC `DESIGN §7.3` / `BLINDSCAN-v2`（E1）；B4 原则同构不落后 / B5 差距分层（卡字段 → 事件流派生 replay → 适配层）/ C-6 借形态不借运行时 / C-7 物理约束不可编排化；零代码、`D:\RPC` 零写入） |
@@ -844,13 +846,13 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
     {"id": "PT-11", "regex": "P-(\\d{3})~P-(\\d{3})", "truth": "fs.progress_tasks", "group": 2}
   ],
   "declared": {
-    "spec_feature_dirs": 49,
+    "spec_feature_dirs": 50,
     "adr_files": 8,
     "dev_logs": 29,
-    "scripts": 11,
+    "scripts": 12,
     "templates": 6,
     "hooks": 6,
-    "progress_tasks": 178
+    "progress_tasks": 179
   },
   "view_layer_samples": [11, 16, 17, 18, 19, 20, 21],
   "doc_registry": [
@@ -887,9 +889,9 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
     {"label": "rework-and-decision-paths", "path": "spec/rework-and-decision-paths/RESEARCH.md"}
   ],
   "facade_baseline": {
-    "README.md": {"as_of": "2026-12-06", "values": {"hits.samples": 50, "hits.form2_total": 124, "fs.adr_files": 8, "fs.templates": 6}},
-    "README.en.md": {"as_of": "2026-12-06", "values": {"hits.samples": 50, "hits.form2_total": 124, "fs.adr_files": 8, "fs.templates": 6}},
-    "docs/assets/readme/evidence.svg": {"as_of": "2026-12-06", "values": {"hits.samples": 50, "hits.form2_total": 124}}
+    "README.md": {"as_of": "2026-12-06", "values": {"hits.samples": 51, "hits.form2_total": 136, "fs.adr_files": 8, "fs.templates": 6}},
+    "README.en.md": {"as_of": "2026-12-06", "values": {"hits.samples": 51, "hits.form2_total": 136, "fs.adr_files": 8, "fs.templates": 6}},
+    "docs/assets/readme/evidence.svg": {"as_of": "2026-12-06", "values": {"hits.samples": 51, "hits.form2_total": 136}}
   },
   "suppress": [
     {"pattern_id": "PT-4", "file": "CODE_WIKI.md", "note": "版本头 mega-line 混合历史事件叙事（v1.12 第 14 feature 目录 = 时点快照值）与当前态声明，PT-4 逐命中比对无法区分语义——spec_feature_dirs 改由 declared + rs-list（目录树清单比对）覆盖，2026-09-08 P-018 轮首次暴露登记"},

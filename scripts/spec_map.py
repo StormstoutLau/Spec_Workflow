@@ -109,17 +109,31 @@ P_ROW_RE = re.compile(
 SPEC_LINK_RE = re.compile(r"spec/([a-z0-9-]+)/")
 
 
+TIER_RE = re.compile(r"(?<![A-Za-z0-9])T([13])(?![0-9])")
+
+
 def parse_progress_rows(text: str) -> dict[str, dict]:
-    """P-xxx -> {"status": str, "features": tuple[str, ...]}（保序去重）。"""
+    """P-xxx -> {"status", "features", "item", "tier"}（features 保序去重）。
+
+    `tier` = 事项列中的独立 `T1`/`T3` token（P-179 / P0-1）：
+      - 含 `T3` ⇒ "T3"（fail-closed：同时含 T1/T3 也判 T3）；
+      - 否则含 `T1` ⇒ "T1"；
+      - 都没有 ⇒ ""（历史行不追溯，档位校验跳过）。
+    只读事项列（group 2），避免验收标准/依据列中的档位叙述误判。
+    """
     rows = {}
     for line in text.splitlines():
         m = P_ROW_RE.match(line)
         if not m:
             continue
         pid = m.group(1)
+        item = m.group(2).replace("*", "").strip()
         status = m.group(4).replace("*", "").strip()
         features = tuple(dict.fromkeys(SPEC_LINK_RE.findall(line)))
-        rows[pid] = {"status": status, "features": features}
+        tiers = set(TIER_RE.findall(item))
+        tier = "T3" if "3" in tiers else ("T1" if "1" in tiers else "")
+        rows[pid] = {"status": status, "features": features,
+                     "item": item, "tier": tier}
     return rows
 
 
