@@ -27,7 +27,7 @@ upstream: null
 | 3 | 同上 | `_reuse_enforced_features` | 只取 P≥187 行**第 6 列**的 `spec/<feature>/`；PROGRESS 不可读返回 None |
 | 4 | 同上 | `_check_reuse_text` | §11 二形态（N/A + 理由 / 五节）；空节 / 围栏注释 / 形态并存 / Build 代价 / 表头 |
 | 5 | 同上 | `check_reuse` / `run_checks` / `ALL_CHECKS` / `main` | 新增 `reuse` 检查与 `--check-reuse` |
-| 6 | 同上 | selftest | F34-F49（16 条 expect，含 R8 订正 6 条） |
+| 6 | 同上 | selftest | F34-F50（17 条 expect；R8 订正 6 条 + R9 订正 1 条） |
 
 ### 1.2 模板与规则
 
@@ -80,7 +80,7 @@ def _reuse_enforced_features(root=ROOT):
 `_check_reuse_text` 的分支（R8 订正后）：
 
 1. 无 `## 外部复用证据` ⇒ P2「缺 §11」；
-2. N/A 只认围栏 / HTML 注释之外的文本；N/A 与五节并存 ⇒ P2；
+2. 整文先剔除围栏 / HTML 注释**再解析**（R9 F1：子节发现与内容检查和 N/A 判定同源剔除——注释内五节不满足任何判据）；N/A 与五节并存 ⇒ P2；
 3. N/A 理由 < 4 字符 ⇒ P2；
 4. 完整形态：五子节齐全且**非空**（空节 ⇒ P2）；§11.1 候选表头含「许可证」「适配度」且候选 ≥2 行（或「单候选」+「理由」）；§11.3 决策词 + Build/拒绝附加词；§11.2 锚点 + 复杂度；§11.4 回退 + 升级路径；§11.5 三词任一。
 
@@ -88,7 +88,7 @@ def _reuse_enforced_features(root=ROOT):
 
 - **红（改动前）**：`dc_validator` 无 `reuse` 检查；新 feature 缺 §11 零提示；selftest **39** 条 expect。
 - **绿（2026-12-08 实跑）**：
-  - `python scripts/dc_validator.py --selftest` → **55/55 PASS**（F34-F49）；
+  - `python scripts/dc_validator.py --selftest` → **56/56 PASS**（F34-F50）；
   - `python scripts/dc_validator.py --check-all` → **238 文件 / 64 结果 / 0 违规**；
   - 完整门禁链读数见 [CHECKLIST §3.1](./CHECKLIST.md)。
 
@@ -111,6 +111,19 @@ def _reuse_enforced_features(root=ROOT):
 | F7 | P3 | 表头校验实为全文匹配 | 候选表头行校验 | `_check_reuse_text` + F49 |
 | F8 | P3 | CHECKLIST 归因 S6-4 层级错位 | 改归 DC6-5，S6-4 仅作复核出口 | CHECKLIST §8 / DESIGN §2 |
 | F9 | P3 | M7 #56 / README / session 未回填 | 本轮补登、回写与建 session | §1.3 #12~#15 |
+
+## 6. R9 异基座独立 pass 订正（2026-12-08，PR #94 提交后）
+
+> GLM-5.3-Flash 全新上下文子代理（基座标识为代理环境自报），与实施端 DeepSeek-V4.1-Flash 异基座 ⇒ RULE-1 + RULE-5 双满足；输入面隔离 + 全程只读；门禁链 11 命令复现全绿、session digest 20 文件逐文件复算一致。结论 = 有条件通过（1 P2 + 5 P3）；详见 [CHECKLIST §13](./CHECKLIST.md)。
+
+| # | 级别 | 发现 | 订正 | 落点 |
+|---|---|---|---|---|
+| R9-1 | P2 | 注释 / 围栏剔除只覆盖 N/A 判定，注释内五节可满足子节与锚点 / 词表检查 | 整文先剔除再解析；新增 F50；selftest 56/56 | `_check_reuse_text` |
+| R9-2 | P3 | 决策词兜底把「默认顺序」样板句当决策（模板自带该句） | 登记后续行动（CHECKLIST §11） | — |
+| R9-3 | P3 | 「社区不成熟」未落规范任一处 + CHECKLIST §5 锚点错位 | 落文 DESIGN §2 §11.3 / SPEC_PROCESS §11.3 / 模板 §11.3；锚点改指实落点 | 三处 |
+| R9-4 | P3 | CODE_WIKI 树 selftest 49/49 停旧 | 改 56/56 | CODE_WIKI |
+| R9-5 | P3 | pre-commit dc hook 标签停旧（实际无参调用已承载 DC6） | 头注 / name 改 DC1-DC6 | .pre-commit-config.yaml |
+| R9-6 | P3 | 作用域映射 cells[6] 硬编码、P≥1000 失配静默空转 | 登记后续行动（CHECKLIST §11） | — |
 
 ## 11. 外部复用证据
 

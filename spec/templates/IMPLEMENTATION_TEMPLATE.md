@@ -221,7 +221,7 @@ def function_name(
 
 决策: <Adopt / Adapter / Fork / Build>（默认顺序 Adopt → Adapter → Fork → Build）
 
-被拒候选: <name> —— 拒绝理由：…；代价：…
+被拒候选: <name> —— 拒绝理由：…；代价：…（「社区不成熟」不得作为唯一拒绝理由）
 
 Build 时补：为何不用成熟方案（六条件之一）+ 代价对比表。
 

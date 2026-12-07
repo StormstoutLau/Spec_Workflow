@@ -131,7 +131,7 @@ flowchart LR
 - **未声明关系的脚本（I-8 显式缺口）**：`decision_record_lint`、`deepeval_m7_eval`、`downstream_compliance`、`pf_m7_eval`、`rework_graph_check`、`spec_runner`
 - **hook 链**（`.pre-commit-config.yaml` 直读）：
 
-- **dc-validator** —— DC contract validator (DC1-DC5 + R7)
+- **dc-validator** —— DC contract validator (DC1-DC6 + R7)
   - 命令：`python scripts/hook_gate.py --name dc-validator -- python scripts/dc_validator.py`
   - 触发范围（`files` 正则）：`^(?!.*\.arc/).*\.md$`
   - 传入文件名（`pass_filenames`）：未设（pre-commit 默认「是」）

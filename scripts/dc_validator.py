@@ -500,14 +500,19 @@ def _reuse_enforced_features(root=ROOT):
 
 
 def _check_reuse_text(f, text):
-    """DC6 单文件判据：§11 二形态（N/A + 理由 / 五节）。只验形态，不验论证为真。"""
-    lines, heads = _md_sections(text)
+    """DC6 单文件判据：§11 二形态（N/A + 理由 / 五节）。只验形态，不验论证为真。
+
+    R9 F1（P-187）：围栏与 HTML 注释内容不参与**任何**形态判定——注释内的五节
+    标题不得满足子节发现，注释/围栏内的锚点与词表不得满足内容检查（整文先剔除
+    再解析，与 N/A 判定同源，不留「N/A 判定剔除、内容检查不剔除」的半修态）。
+    """
+    doc = re.sub(r"<!--.*?-->", "", _strip_fences(text), flags=re.S)
+    lines, heads = _md_sections(doc)
     main = next((h for h in heads if h[0] == 2 and "外部复用证据" in h[1]), None)
     if main is None:
         return [CheckResult("dc6", f, "P2",
                             "缺 §11 外部复用证据（N/A + 理由，或五节完整形态；见 SPEC_PROCESS Step 5）")]
     body = "\n".join(lines[main[2] + 1:main[3]])
-    clean = re.sub(r"<!--.*?-->", "", _strip_fences(body), flags=re.S)  # F2：围栏/注释不参与形态判定
 
     subs = {}
     for h in heads:
@@ -516,12 +521,12 @@ def _check_reuse_text(f, text):
                 if kw in h[1] and kw not in subs:
                     subs[kw] = "\n".join(lines[h[2] + 1:h[3]])
 
-    na = REUSE_NA_RE.search(clean)
+    na = REUSE_NA_RE.search(body)
     if na and subs:
         return [CheckResult("dc6", f, "P2",
                             "§11 形态并存：N/A 与五节同时存在（二选一）", main[2] + 1)]
     if na:
-        rm = re.search(r"理由\s*[:：]\s*([^\n]+)", clean)
+        rm = re.search(r"理由\s*[:：]\s*([^\n]+)", body)
         reason = (rm.group(1).strip().rstrip("）) ") if rm else "")
         if len(reason) < 4:
             return [CheckResult("dc6", f, "P2",
@@ -1080,6 +1085,28 @@ def run_selftest():
         r = check_reuse([f49], root=tmp, enforced={"feat"})
         expect(any(x.severity == "P2" and "表头缺「许可证」" in x.message for x in r),
                "F49 DC6 候选表头缺「许可证」报 P2")
+
+        # F50：R9 订正——五节整体留在 HTML 注释内不得满足子节发现与内容检查（fail-open 封堵）
+        commented_subs = ("\n## 11. 外部复用证据\n\n"
+                          "<!--\n"
+                          "### 11.1 外部方案扫描\n\n"
+                          "| 仓库/包 | 版本或 commit | 许可证 | 维护状态 | 成熟度证据 | 适配度 |\n"
+                          "|---|---|---|---|---|---|\n"
+                          "| a/b | @abc1234 | Apache-2.0 | active | 5k stars | 中 |\n"
+                          "| c/d | @def5678 | MIT | active | 3k stars | 中 |\n\n"
+                          "### 11.2 算法/源码级锚点\n\n"
+                          "- a/b@abc1234/path/to.py#L10-L20；复杂度 O(n log n)\n\n"
+                          "### 11.3 复用决策\n\n"
+                          "决策: Adopt\n\n"
+                          "### 11.4 集成与回退\n\n"
+                          "- 版本 pin；失败回退：revert；升级路径：minor 跟随\n\n"
+                          "### 11.5 验证锚点\n\n"
+                          "- golden vector：上游 tests/golden/\n"
+                          "-->")
+        f50 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + commented_subs)
+        r = check_reuse([f50], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "缺子节" in x.message for x in r),
+               "F50 DC6 五节整体在 HTML 注释内报 P2（R9 F1：注释不参与判定）")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
