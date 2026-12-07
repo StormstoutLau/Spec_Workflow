@@ -1,6 +1,6 @@
 # Spec_Workflow Code Wiki
 
-> **Wiki 版本**: v1.260（2026-12-08 **P-186「批7 RULE-5 复核机械化（弱判据）」· Layer-1（T1）**（用户裁决「批7 RULE-5 复核机械化」+「弱判据 + P2 阻断」）：**① 门禁** = `step_enforce` 新增弱判据——声明 T1 的批次须在 M7 §1 登记一条同时含本批 P 号与「输入面隔离」的样本（`R8_GATE_MIN_P=186` 只前向），否则 exit 1；**② 规则** = RULE-5 承载门禁 `无` → `step-enforce`，替代纪律收敛为「M7 样本登记（人工核对：真独立性仍人工判）」；SPEC_PROCESS v1.7.8 → v1.7.9；**③ 边界** = 只验登记存在性，不验真独立性；不新增 RULE / 不改 DC1-DC5 / 不改 session 契约；四文档见 [spec/r8-gate](./spec/r8-gate/)；回退 R-P186-1）
+> **Wiki 版本**: v1.260（2026-12-08 **P-186「批7 RULE-5 复核机械化（弱判据）」· Layer-1（T1）**（用户裁决「批7 RULE-5 复核机械化」+「弱判据 + P2 阻断」）：**① 门禁** = `step_enforce` 新增弱判据——声明 T1 的批次须在 M7 §1 登记一条同时含本批 P 号与「输入面隔离」的样本（`R8_GATE_MIN_P=186` 只前向），否则 exit 1；**② 规则** = RULE-5 承载门禁 `无` → `step-enforce`，替代纪律收敛为「M7 样本登记（人工核对：真独立性仍人工判）」；SPEC_PROCESS v1.7.8 → v1.7.9；**③ 边界** = 只验登记存在性，不验真独立性；不新增 RULE / 不改 DC1-DC5 / 不改 session 契约；四文档见 [spec/r8-gate](./spec/r8-gate/)；R9 异基座独立 pass（GLM-5.3-Flash 全新上下文子代理，RULE-1+RULE-5 双满足）复核通过 + 4×P3 订正（M7 #55）；回退 R-P186-1）
 > **Wiki 版本**: v1.259（2026-12-07 **P-185「批6 P2-6 选项 A · RULE 三字段机读化」· Layer-1（T1）**（用户指令「先做 C（T3，立即可做）把映射关系写清楚，再做 A（T1）把它机械化」）：**① 机读化** = DC4 `rules` 块 6 条各增 `判据` / `承载门禁` / `替代纪律`（与 P-184 表逐字一致）；**② 校验** = `m7_stats.check_rules` 缺键 / 空值 / 未知承载门禁（非「无」且非 `.pre-commit-config.yaml` hook id）= P2，selftest 53 → **56/56**；**③ 边界** = 不新增 RULE / 不改 DC1-DC5 / DC 与 AGENTS 条目仍留散文表；SPEC_PROCESS v1.7.7 → v1.7.8；四文档见 [spec/rule-registry](./spec/rule-registry/)；回退 R-P185-1）
 > **Wiki 版本**: v1.258（2026-12-06 **P-184「批5 P2-6 选项 C 规则承载映射」· Layer-0（T3）**（用户指令「先做 C（T3）把映射关系写清楚」）：SPEC_PROCESS §规则登记新增「规则 → 门禁承载映射」24 条（机械 12 / 部分 6 / 人工 6），逐条写明可检查判据 / 承载门禁 / 无门禁替代纪律；AGENTS 权威源指针同步；本表不接门禁，机读化 = P-185（选项 A）；回退 R-P184-1）
 > **Wiki 版本**: v1.257（2026-12-06 **P-183「批4 P1-6 登记闭环」· Layer-0（T3）**（用户指令「按照建议执行」）：**① 状态订正** = DEEP_REVIEW §5 P1-6 行「待立批（最高优先）」→「①② 已实施（P-178）；③ 留 Phase 2」；**② 注** = §4 增 P-183 注（保留 P-175 判断不改写）；**③ 序列** = §5.1 优先级序列同步；DEEP_REVIEW v1.7 → v1.8；纯文档零代码零门禁；回退 R-P183-1）
@@ -77,7 +77,7 @@ f:\Spec_Workflow/
 │   ├── DECISION_RECORD_CONTRACT.md       # 决策记录契约 v1.2（draft-candidate，FWK-DECISION-RECORD：schema 八字段 + §1.1 C-1 闭集三键 + §1.2 C-2 support 四态 + 三载体映射 + I-1~I-5，Semantica schema 吸收；P-016 建立 / P-171 升版）
 │   ├── EXTERNAL_VALIDITY_PREREG.md       # 外部有效性预注册 v1.1（FWK-EXTERNAL-VALIDITY：多基线单案例 + 10 项指标〔M1-M5 判据 + M6-M10 辅助〕；G-11b 触发，registered/unexecuted）
 │   ├── PMO_TASK_ASSIGNMENT_HANDBOOK.md   # 外部资料快照（P-164：PMO 任务分派流程与研发角色手册 35 页转换稿 + 附录 A 转换批注；非本仓权威，冲突以源 PDF 为准）
-│   └── M7_EVIDENCE_LOG.md                # M7 证据账本（唯一活载体；样本 1-54 + §5 hits 机读块，形态 II 151 处）
+│   └── M7_EVIDENCE_LOG.md                # M7 证据账本（唯一活载体；样本 1-55 + §5 hits 机读块，形态 II 154 处）
 │   ├── PROGRESS.md                       # 待办登记（P-001~P-186 在册 186 项；167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表仅保留 P-157 + P-169~P-186 共 19 行；P-178 拆行）
 │   ├── rework-graph.json                 # 返工图真值源（P-051：forks=[] + 1 条 non_rework 豁免；与 scripts/rework_graph_check.py 对账）
 │   ├── adr/README.md                     # ADR 索引（命名空间权威 = ADR-0007 附录 A）
@@ -749,7 +749,7 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
 | [docs/DECISION_RECORD_CONTRACT.md](./docs/DECISION_RECORD_CONTRACT.md) | 决策记录契约 v1.2（draft-candidate，FWK-DECISION-RECORD）：Semantica schema 吸收——八字段 + **§1.1 C-1 闭集三键** + **§1.2 C-2 锚点 support 四态** + 三载体映射（M7/ADR/PROGRESS）+ 关系类型 + I-1~I-5（severity 无损分流；方向 A 导入唯一映射权威；P-171 升版不扩 DC2 词表） |
 | [docs/EXTERNAL_VALIDITY_PREREG.md](./docs/EXTERNAL_VALIDITY_PREREG.md) | 外部有效性预注册 v1.1（FWK-EXTERNAL-VALIDITY，P-114 裁决 4 = B 档；**v1.1 = P-136 采 framework-deep-review D.4 方案 E**：§4.1 M6-M10 五项辅助指标〔不参与判据不接门禁〕+ 干预协议 + §12 修订历史；三锁 = §5/§6 与 M1-M5 逐字不变；D.4 的 status 改 registered 建议未采纳——DC2 枚举约束）：多基线单案例设计（3 外仓错开 + 前后测）+ 10 项机械指标（M1-M5 判据 + M6-M10 辅助）+ 预注册判据冻结 + 效度威胁六项 + 数据落 M7；触发 = G-11b 点名（registered / unexecuted） |
 | [docs/PMO_TASK_ASSIGNMENT_HANDBOOK.md](./docs/PMO_TASK_ASSIGNMENT_HANDBOOK.md) | 外部资料快照（P-164）：PMO 任务分派流程与研发角色手册 35 页转换稿（12 角色花名册 / 标准流程与 2 个固定关卡 / 派活七要素模板 / 档案四件 / 红线）+ **附录 A 转换批注**（四条可借鉴：派活文件范围与完成标准、阻塞/待确认升状态词、最少必需关卡=2、失败 2 次即停与授权留痕；四条不借：12 角色花名册 / `docs/pmo/` 档案 / 覆盖率门槛 / 飞书同步）；**非本仓权威**，冲突以源 PDF 为准 |
-| [docs/M7_EVIDENCE_LOG.md](./docs/M7_EVIDENCE_LOG.md) | M7 证据账本：审查对比臂样本 1-54 + 形态 II 复发分桶（151 处/7 字段类型）+ §5 hits 机读块 + 命中率 baseline（唯一活载体，ADR-0007 D1） |
+| [docs/M7_EVIDENCE_LOG.md](./docs/M7_EVIDENCE_LOG.md) | M7 证据账本：审查对比臂样本 1-55 + 形态 II 复发分桶（154 处/7 字段类型）+ §5 hits 机读块 + 命中率 baseline（唯一活载体，ADR-0007 D1） |
 | [docs/discoveries/README.md](./docs/discoveries/README.md) | 发现三态索引：DIS-007（toolized）/ DIS-008（open）/ DIS-009（resolved）/ DIS-010（toolized）；维护纪律含首次重审记录（2026-08-19） |
 | [docs/PROGRESS.md](./docs/PROGRESS.md) | 待办登记：P-001~P-186 在册 186 项（167 行已归档至 docs/PROGRESS-ARCHIVE-*.md；主表保留 P-157 + 最近 18 批；P-178 拆行；历史详情见 [索引详情](./docs/wiki-history/CODE_WIKI-index-details.md)） |
 | [tests/test_hook_blackbox.py](./tests/test_hook_blackbox.py) | 外置黑盒回归（P-111：step_enforce 包装层 9 类 CLI 契约 + spec_map 3 类契约 + guard proof ×3；stdlib unittest，CI + 第 6 道 pre-commit hook blackbox-tests） |
@@ -902,9 +902,9 @@ v1.2.1 起 SPEC_PROCESS 自包含，整仓复制即可使用：
     {"label": "rework-and-decision-paths", "path": "spec/rework-and-decision-paths/RESEARCH.md"}
   ],
   "facade_baseline": {
-    "README.md": {"as_of": "2026-12-08", "values": {"hits.samples": 54, "hits.form2_total": 151, "fs.adr_files": 8, "fs.templates": 6}},
-    "README.en.md": {"as_of": "2026-12-08", "values": {"hits.samples": 54, "hits.form2_total": 151, "fs.adr_files": 8, "fs.templates": 6}},
-    "docs/assets/readme/evidence.svg": {"as_of": "2026-12-08", "values": {"hits.samples": 54, "hits.form2_total": 151}}
+    "README.md": {"as_of": "2026-12-08", "values": {"hits.samples": 55, "hits.form2_total": 154, "fs.adr_files": 8, "fs.templates": 6}},
+    "README.en.md": {"as_of": "2026-12-08", "values": {"hits.samples": 55, "hits.form2_total": 154, "fs.adr_files": 8, "fs.templates": 6}},
+    "docs/assets/readme/evidence.svg": {"as_of": "2026-12-08", "values": {"hits.samples": 55, "hits.form2_total": 154}}
   },
   "suppress": [
     {"pattern_id": "PT-4", "file": "CODE_WIKI.md", "note": "版本头 mega-line 混合历史事件叙事（v1.12 第 14 feature 目录 = 时点快照值）与当前态声明，PT-4 逐命中比对无法区分语义——spec_feature_dirs 改由 declared + rs-list（目录树清单比对）覆盖，2026-09-08 P-018 轮首次暴露登记"},

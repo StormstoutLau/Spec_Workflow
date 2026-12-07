@@ -60,6 +60,8 @@ upstream: null
 | T3 / 无档位 / P < 186 | skip |
 | 非批次模式（maintenance） | skip |
 
+> 排除面论证：maintenance / session-progress 两模式不承载 scripts / 门禁路径实改（`resolve()` 结构面），样本登记要求仅约束批次交付；「spec 文档 whitespace-only + scripts 实改」的逃逸形态为**既有门禁覆盖缺口**（非本批引入），在此登记备查、不收窄（如真实触发再立批）。
+
 ## 4. 测试设计
 
 | # | 用例 | 承载 |
@@ -82,4 +84,4 @@ upstream: null
 
 ## 6. 回退
 
-**R-P186-1**：`git revert` 本批提交后应回到——① `step_enforce` 无 `_verify_independent_review` / `_m7_input_review_lines` / 三常量；② `tests/test_batch_binding.py` 无 4 个 R8 用例（`PYTHONDONTWRITEBYTECODE` 可保留）；③ `SPEC_PROCESS` RULE-5 承载门禁回 `无`、替代纪律回原文、版本回 v1.7.8；④ `DEEP_REVIEW` §5 P1-5 注 / §5.1 批7 行删除；⑤ PROGRESS P-186 行删除 / CODE_WIKI 回 v1.259 / CONSOLE 重生成；⑥ M7 样本 #54 删除并 `m7_stats --write`；⑦ README 三载体回 1-53 / 147；⑧ 删除 `spec/r8-gate/` 与 `specwf-p186-20261208.jsonl`。
+**R-P186-1**：`git revert` 本批提交后应回到——① `step_enforce` 无 `_verify_independent_review` / `_m7_input_review_lines` / 三常量；② `tests/test_batch_binding.py` 无 5 个 R8 用例（V1/V2/V3/V4/V4b；`PYTHONDONTWRITEBYTECODE` 可保留）；③ `SPEC_PROCESS` RULE-5 承载门禁回 `无`、替代纪律回原文、版本回 v1.7.8；④ `DEEP_REVIEW` §5 P1-5 注 / §5.1 批7 行删除；⑤ PROGRESS P-186 行删除 / CODE_WIKI 回 v1.259 / CONSOLE 重生成；⑥ M7 样本 #54 删除并 `m7_stats --write`；⑦ README 三载体回 1-53 / 147；⑧ 删除 `spec/r8-gate/` 与 `specwf-p186-20261208.jsonl`。
