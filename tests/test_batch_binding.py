@@ -165,6 +165,7 @@ class BatchBindingTest(unittest.TestCase):
         env = dict(os.environ)
         env["PYTHONUTF8"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONDONTWRITEBYTECODE"] = "1"   # 防 __pycache__ 污染变更集
         return subprocess.run(cmd, cwd=str(self.root), env=env,
                               capture_output=True, text=True,
                               encoding="utf-8", errors="replace")
@@ -496,6 +497,53 @@ class BatchBindingTest(unittest.TestCase):
                             exempt="仅补录 session 证据，无四文档改动")
         self._stage(rel)
         self._assert_pass(self._run([rel]), "session-progress")
+
+    # ------------------------------------------------------------ P-186 RULE-5 弱判据
+
+    def _p186_batch(self, tier="T1", with_sample=True, pid="P-186", sample_pid=None):
+        """P-186 夹具：T1 批 + 可选 M7「输入面隔离」样本（P≥137 须带 digest）。"""
+        self._append_p_row(pid=pid, item=f"demo batch {tier}")
+        self._write("spec/demo/RESEARCH.md", "# Demo\n\nchanged\n")
+        dig = self._doc_digest("demo")
+        shutil.rmtree(self.root / "scripts" / "__pycache__", ignore_errors=True)
+        sid = f"specwf-{pid.lower().replace('-', '')}-20261208"
+        rel = self._session(sid, digest=dig)
+        staged = ["docs/PROGRESS.md", "spec/demo/RESEARCH.md", rel]
+        if with_sample:
+            mark = sample_pid or pid
+            self._write("docs/M7_EVIDENCE_LOG.md",
+                        "# M7\n\n## 1. 样本登记表\n\n"
+                        "| # | 日期 | 载体 | 审查配置 | 发现 | 形态II复发 | 来源 |\n"
+                        "|---|---|---|---|---|---|---|\n"
+                        f"| 1 | 2026-12-08 | spec/demo {mark} R8 | 输入面隔离复核 | 0 | 0 | 本轮 |\n")
+            staged.append("docs/M7_EVIDENCE_LOG.md")
+        self._stage(*staged)
+        return rel
+
+    def test_r8_t1_without_sample_fails(self):
+        """T1 批（P≥186）未见「输入面隔离」样本 → exit 1。"""
+        self._p186_batch(with_sample=False)
+        self._assert_fail(self._run([]), "输入面隔离")
+
+    def test_r8_t1_with_sample_passes(self):
+        """T1 批 + M7 样本同时含 P-186 与「输入面隔离」→ pass。"""
+        self._p186_batch()
+        self._assert_pass(self._run([]), "batch")
+
+    def test_r8_t3_skips(self):
+        """T3 批不要求 R8 样本（只拦 T1）。"""
+        self._p186_batch(tier="T3", with_sample=False)
+        self._assert_pass(self._run([]), "batch")
+
+    def test_r8_forward_only_p185(self):
+        """只前向：P-185（< 186）为 T1 无误配样本也不判红。"""
+        self._p186_batch(pid="P-185", with_sample=False)
+        self._assert_pass(self._run([]), "batch")
+
+    def test_r8_pid_superstring_fails(self):
+        """样本只含 P-1860（词在、P 号不精确）→ 不得当作 P-186 的样本。"""
+        self._p186_batch(sample_pid="P-1860")
+        self._assert_fail(self._run([]), "输入面隔离")
 
     def test_git_error_returns_2(self):
         root = Path(tempfile.mkdtemp(prefix="p130_nogit_"))

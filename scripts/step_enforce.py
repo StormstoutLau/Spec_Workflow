@@ -63,6 +63,12 @@ DOC_DIGEST_ALGO = "sha256"
 # 修改 RULE-1~6 或 DC4 rules 块仍由 SPEC_PROCESS 强制升级条款（第 2 条）判 T1。
 GATE_PATHS = ("scripts/**", "spec/doc-contract/PLAN.md",
               ".pre-commit-config.yaml", ".github/workflows/**")
+# P-186（批7）：RULE-5 弱机械判据——声明 T1 的批次须在 M7 §1 登记一条
+# 「输入面隔离」复核样本（同时含本批 P 号）。只前向：本批起生效，历史 T1 批
+# （P-178/179/182/185）均已有样本、不追溯。判据只验登记存在性，不能证明真独立。
+R8_GATE_MIN_P = 186
+R8_KEYWORD = "输入面隔离"
+M7 = ROOT / "docs" / "M7_EVIDENCE_LOG.md"
 
 
 @dataclass
@@ -327,6 +333,55 @@ def _verify_tier(d: Decision, rows: dict, changed: set[str]) -> list[str]:
             shown = ", ".join(hits[:5]) + (" …" if len(hits) > 5 else "")
             errors.append(f"{pid} 声明 T3 但触碰门禁路径: {shown}"
                           f"（档位与路径不一致 ⇒ 须按 T1 立批或移除门禁改动）")
+    return errors
+
+
+def _read_m7_text(base: str | None) -> str:
+    """门禁侧本地模式读 index（I-8 同 digest）；CI 模式读工作树（= checkout 提交）。"""
+    if base:
+        return _read_text(M7)
+    r = _git(["show", ":docs/M7_EVIDENCE_LOG.md"])
+    return r.stdout if r.returncode == 0 else ""
+
+
+def _m7_input_review_lines(base: str | None) -> list[str]:
+    """M7 §1 样本登记表的表行（只读；节缺失 ⇒ 空表 ⇒ T1 批判红 = fail-closed）。"""
+    lines = _read_m7_text(base).splitlines()
+    start = None
+    for i, ln in enumerate(lines):
+        if re.match(r"^##\s*1[\.、]?\s*样本登记表", ln):
+            start = i + 1
+            break
+    if start is None:
+        return []
+    out: list[str] = []
+    for ln in lines[start:]:
+        if re.match(r"^##\s", ln):
+            break
+        if ln.lstrip().startswith("|"):
+            out.append(ln)
+    return out
+
+
+def _verify_independent_review(d: Decision, rows: dict, base: str | None) -> list[str]:
+    """P-186（批7）：T1 批须有「输入面隔离」复核样本（RULE-5 弱判据）。
+
+    判据 = M7 §1 存在一条表行同时含 `P-<本批号>` 与「输入面隔离」。
+    边界：只验登记存在性，不证明审查者真异构 / 真独立（防伪靠 M7 账本纪律与人工复核）。
+    """
+    if d.mode not in ("batch", "session", "branch", "batch-registration"):
+        return []
+    samples = _m7_input_review_lines(base)
+    errors: list[str] = []
+    for pid in d.pids:
+        num = _pid_num(pid)
+        if (rows.get(pid) or {}).get("tier") != "T1" or num < R8_GATE_MIN_P:
+            continue
+        pat = re.compile(r"P-0*%d(?!\d)" % num, re.I)
+        if not any(pat.search(s) and R8_KEYWORD in s for s in samples):
+            errors.append(
+                f"{pid} 声明 T1 但 M7 未见「{R8_KEYWORD}」复核样本"
+                f"（须在 docs/M7_EVIDENCE_LOG.md §1 登记一条同时含 {pid} 与该词的样本）")
     return errors
 
 
@@ -636,6 +691,7 @@ def main(argv: list[str]) -> int:
     if not d.errors:      # 声明 / 覆盖 / 完整性已红时不叠加其它噪声（同一次修复即可）
         d.errors += _verify_tier(d, rows, all_changed)
         d.errors += _check_session_progress_exempt(d)
+        d.errors += _verify_independent_review(d, rows, args.base)
     if not d.errors:
         checked, digest_errors = verify_digests(d, rows, args.base)
         d.errors += digest_errors
