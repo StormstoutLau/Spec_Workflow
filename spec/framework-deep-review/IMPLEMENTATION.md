@@ -4,7 +4,7 @@
 
 id: framework-deep-review-IMPLEMENTATION
 type: design
-version: 1.18
+version: 1.19
 status: draft
 date: 2026-10-26
 depends: [framework-deep-review-DESIGN, framework-deep-review-RESEARCH]
@@ -686,6 +686,12 @@ def changed_pids(old_text: str, new_text: str) -> list[str]:
 - 内容: step-enforce 段改为 `rev-list --reverse` 逐提交 + `git checkout -f` + 执行器能力分派 + 合并提交跳过 + `trap` 恢复
 - 数据: P-127 行补 `spec/graph-structure-upgrade/` 链接（全表唯一无 feature 链接的行；派生视图零变化）
 - 测试: `test_ci_per_commit_walk` 5 断言；真实历史 16 提交走查 `EXIT=0`（含 P-137/P-138/P-139 `digest_bound=1`）
+
+---
+
+## 11. 外部复用证据
+
+> 外部复用: N/A（理由：本 feature 为仓内评审与门禁实施，历史实施文档；P-189 登记刷新仅做视图闭环，未引入外部依赖、上游代码、协议或第三方服务）
 
 ---
 
