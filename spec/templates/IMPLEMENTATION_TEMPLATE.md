@@ -221,6 +221,8 @@ def function_name(
 
 决策: <Adopt / Adapter / Fork / Build>（默认顺序 Adopt → Adapter → Fork → Build）
 
+> 只识别「决策: <词>」陈述行；保留本占位或只写默认顺序样板句不构成决策（DC6-5 判 P2）。
+
 被拒候选: <name> —— 拒绝理由：…；代价：…（「社区不成熟」不得作为唯一拒绝理由）
 
 Build 时补：为何不用成熟方案（六条件之一）+ 代价对比表。

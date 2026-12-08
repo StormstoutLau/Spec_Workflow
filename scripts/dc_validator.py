@@ -49,8 +49,9 @@ TEMPLATE_DIR = os.path.join("spec", "templates")  # DR-3：模板占位链接排
 # --- DC6（P-187 / v2.0）：实施复用证据结构。只前向 P>=187；只验形态，不验论证为真 ---
 REUSE_MIN_P = 187
 REUSE_SUBS = ("外部方案扫描", "源码级锚点", "复用决策", "集成与回退", "验证锚点")
-REUSE_DECISION_RE = re.compile(r"\b(Adopt|Adapter|Fork|Build)\b")
-REUSE_DECISION_LINE_RE = re.compile(r"决策\s*[:：]\s*(Adopt|Adapter|Fork|Build)")
+# R9-2（P-188）：只认「决策: <词>」陈述行；不设任意位置词表兜底——
+#   模板自带的「默认顺序 Adopt → Adapter → Fork → Build」样板句不得充当决策。
+REUSE_DECISION_LINE_RE = re.compile(r"决策\s*[:：]\s*\**\s*(Adopt|Adapter|Fork|Build)\b")
 REUSE_ANCHOR_RE = re.compile(r"@[0-9a-fA-F]{7,40}|#L\d+")
 REUSE_NA_RE = re.compile(r"外部复用\s*[:：]\s*N/A")
 
@@ -477,26 +478,47 @@ def _md_sections(text):
 
 
 def _reuse_enforced_features(root=ROOT):
-    """DC6 作用域：P>=REUSE_MIN_P 行的**第 6 列（验收标准）** spec/<feature>/ 链接。
+    """DC6 作用域：P>=REUSE_MIN_P 行的**「验收标准」列** spec/<feature>/ 链接。
 
-    只取第 6 列：依据列常引用上游旧 feature（A-33 实证），整行扫描会把历史
-    feature 追溯纳入，违背「只前向、历史零迁移」。列位以 PROGRESS 表头为准。
-    不可读返回 None。
+    只取「验收标准」列：依据列常引用上游旧 feature（A-33 实证），整行扫描会把历史
+    feature 追溯纳入，违背「只前向、历史零迁移」。
+    R9-6（P-188）：列位以 PROGRESS **表头**定位（不再硬编码 cells[6]）；行为
+    `P-<3+ 位数字>`，容忍 `**P-188**` / `[P-188](…)` 包裹。
+    返回 (features, None)；表头不可解析 / 文件不可读 ⇒ (None, 原因)，由调用方
+    诚实降级为 P3（不得静默得到空作用域）。
     """
     try:
         text = _read(os.path.join(root, "docs", "PROGRESS.md"))
     except OSError:
-        return None
+        return None, "PROGRESS 不可读"
+    lines = text.splitlines()
+    header = None
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if not s.startswith("|"):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if "ID" in cells and "验收标准" in cells:
+            header = (i, cells.index("ID"), cells.index("验收标准"))
+            break
+    if header is None:
+        return None, "PROGRESS 表头不可解析（未找到同时含「ID」「验收标准」的表头行）"
+    start, col_id, col_acc = header
     feats = set()
-    for ln in text.splitlines():
-        m = re.match(r"^\|\s*P-(\d{3})\s*\|", ln)
+    for ln in lines[start + 1:]:
+        s = ln.strip()
+        if re.match(r"^#{1,6}\s", s):
+            break                              # 表区间以标题为界，避免串读后续表格
+        if not s.startswith("|"):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if len(cells) <= max(col_id, col_acc):
+            continue
+        m = re.search(r"P-(\d{3,})", cells[col_id])
         if not m or int(m.group(1)) < REUSE_MIN_P:
             continue
-        cells = ln.split("|")
-        # [0]='' / [1]=ID / [2]=事项 / [3]=依据 / [4]=状态 / [5]=优先级 / [6]=验收标准
-        if len(cells) > 6:
-            feats.update(re.findall(r"spec/([a-z0-9-]+)/", cells[6]))
-    return feats
+        feats.update(re.findall(r"spec/([a-z0-9-]+)/", cells[col_acc]))
+    return feats, None
 
 
 def _check_reuse_text(f, text):
@@ -571,10 +593,11 @@ def _check_reuse_text(f, text):
 
     b3 = subs.get("复用决策", "")
     if b3:
-        dm = REUSE_DECISION_LINE_RE.search(b3) or REUSE_DECISION_RE.search(b3)
+        dm = REUSE_DECISION_LINE_RE.search(b3)
         if not dm:
             results.append(CheckResult("dc6", f, "P2",
-                                       "§11.3 缺决策词（Adopt / Adapter / Fork / Build）"))
+                                       "§11.3 缺决策陈述行（须写「决策: Adopt / Adapter / Fork / Build」；"
+                                       "样板句中出现的词不算）"))
         elif dm.group(1) == "Build":
             for kw in ("为何不用成熟方案", "代价"):
                 if kw not in b3:
@@ -602,10 +625,10 @@ def _check_reuse_text(f, text):
 def check_reuse(files, root=ROOT, enforced=None):
     """DC6：只对 P>=187 的 feature IMPLEMENTATION.md 生效；templates 排除。"""
     if enforced is None:
-        enforced = _reuse_enforced_features(root)
+        enforced, why = _reuse_enforced_features(root)
         if enforced is None:
             return [CheckResult("dc6", "-", "P3",
-                                "DC6 未执行：PROGRESS 不可读（诚实降级，不伪装通过）")]
+                                "DC6 未执行：%s（诚实降级，不伪装通过）" % why)]
     results = []
     for f in files:
         norm = f.replace("\\", "/")
@@ -1107,6 +1130,58 @@ def run_selftest():
         r = check_reuse([f50], root=tmp, enforced={"feat"})
         expect(any(x.severity == "P2" and "缺子节" in x.message for x in r),
                "F50 DC6 五节整体在 HTML 注释内报 P2（R9 F1：注释不参与判定）")
+
+        # F51-F52：R9-2 订正——决策只认「决策: <词>」陈述行（样板句不充当决策）
+        boiler = reuse_ok_body.replace(
+            "决策: Adopt（默认顺序 Adopt → Adapter → Fork → Build）",
+            "默认顺序 Adopt → Adapter → Fork → Build")
+        f51 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + boiler)
+        r = check_reuse([f51], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "缺决策陈述行" in x.message for x in r),
+               "F51 DC6 样板句无决策行报 P2（R9-2）")
+
+        bold_ok = reuse_ok_body.replace(
+            "决策: Adopt（默认顺序 Adopt → Adapter → Fork → Build）", "决策：**Adopt**")
+        f52 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + bold_ok)
+        r = check_reuse([f52], root=tmp, enforced={"feat"})
+        expect(len(r) == 0, "F52 DC6 加粗决策行可识别（R9-2 兼容写法）")
+
+        # F53-F56：R9-6 订正——作用域按 PROGRESS 表头定位列位；ID 宽容 P>=1000 / 加粗 / 链接
+        prog_ok = ("| ID | 事项 | 依据 | 状态 | 优先级 | 验收标准 |\n"
+                   "|---|---|---|---|---|---|\n"
+                   "| P-150 | 旧 | spec/old/ | done | 中 | 旧不追溯 |\n"
+                   "| P-188 | 新 | x | pending | 高 | 见 [IMPL](../spec/feat/IMPLEMENTATION.md) |\n")
+        w(os.path.join("docs", "PROGRESS.md"), prog_ok)
+        feats, _why = _reuse_enforced_features(root=tmp)
+        expect(feats == {"feat"}, "F53 DC6 作用域按表头取验收标准列 + 只前向（R9-6）")
+
+        prog_tol = ("| ID | 事项 | 依据 | 状态 | 优先级 | 验收标准 |\n"
+                    "|---|---|---|---|---|---|\n"
+                    "| **[P-1000](#p-1000)** | 新 | x | pending | 高 | spec/new/IMPLEMENTATION.md |\n")
+        w(os.path.join("docs", "PROGRESS.md"), prog_tol)
+        feats, _why = _reuse_enforced_features(root=tmp)
+        expect(feats == {"new"}, "F54 DC6 加粗/链接化 ID 与 P>=1000 可识别（R9-6）")
+
+        prog_shift = ("| 状态 | 验收标准 | ID | 事项 |\n"
+                      "|---|---|---|---|\n"
+                      "| pending | spec/feat/IMPLEMENTATION.md | P-188 | 新 |\n")
+        w(os.path.join("docs", "PROGRESS.md"), prog_shift)
+        feats, _why = _reuse_enforced_features(root=tmp)
+        expect(feats == {"feat"}, "F55 DC6 列位由表头决定（非硬编码第 6 列，R9-6）")
+
+        w(os.path.join("docs", "PROGRESS.md"), "| P-188 | 无表头的行 |\n")
+        r = check_reuse([], root=tmp)
+        expect(any(x.severity == "P3" and "表头不可解析" in x.message for x in r),
+               "F56 DC6 表头不可解析诚实降级 P3（R9-6）")
+
+        # F57：R8 订正——模板未填占位（尖括号形态）不得被识别为决策
+        tmpl_ph = reuse_ok_body.replace(
+            "决策: Adopt（默认顺序 Adopt → Adapter → Fork → Build）",
+            "决策: <Adopt / Adapter / Fork / Build>（默认顺序 Adopt → Adapter → Fork → Build）")
+        f57 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + tmpl_ph)
+        r = check_reuse([f57], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "缺决策陈述行" in x.message for x in r),
+               "F57 DC6 未填占位（尖括号）报 P2（R8 订正）")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

@@ -22,9 +22,9 @@ upstream: null
 
 | # | 文件 | 位置 | 改动 |
 |---|---|---|---|
-| 1 | [dc_validator.py](../../scripts/dc_validator.py) | 常量区 | 新增 `REUSE_MIN_P = 187` / `REUSE_SUBS` / `REUSE_DECISION_RE` / `REUSE_ANCHOR_RE` / `REUSE_NA_RE` |
+| 1 | [dc_validator.py](../../scripts/dc_validator.py) | 常量区 | 新增 `REUSE_MIN_P = 187` / `REUSE_SUBS` / `REUSE_ANCHOR_RE` / `REUSE_NA_RE`；决策常量 `REUSE_DECISION_LINE_RE`（P-188 起为唯一决策判据，`REUSE_DECISION_RE` 兜底已删除） |
 | 2 | 同上 | `_md_sections` / `_strip_fences` | 通用节切分（level ≤ 自身边界）+ 围栏剔除 |
-| 3 | 同上 | `_reuse_enforced_features` | 只取 P≥187 行**第 6 列**的 `spec/<feature>/`；PROGRESS 不可读返回 None |
+| 3 | 同上 | `_reuse_enforced_features` | 只取 P≥187 行「验收标准」列的 `spec/<feature>/`（P-188 起按表头定位列位、ID 宽容 `P-\d{3,}`；不可解析返回原因 ⇒ P3） |
 | 4 | 同上 | `_check_reuse_text` | §11 二形态（N/A + 理由 / 五节）；空节 / 围栏注释 / 形态并存 / Build 代价 / 表头 |
 | 5 | 同上 | `check_reuse` / `run_checks` / `ALL_CHECKS` / `main` | 新增 `reuse` 检查与 `--check-reuse` |
 | 6 | 同上 | selftest | F34-F50（17 条 expect；R8 订正 6 条 + R9 订正 1 条） |
@@ -55,26 +55,14 @@ upstream: null
 ```python
 REUSE_MIN_P = 187
 REUSE_SUBS = ("外部方案扫描", "源码级锚点", "复用决策", "集成与回退", "验证锚点")
-REUSE_DECISION_RE = re.compile(r"\b(Adopt|Adapter|Fork|Build)\b")
-REUSE_DECISION_LINE_RE = re.compile(r"决策\s*[:：]\s*(Adopt|Adapter|Fork|Build)")
+REUSE_DECISION_LINE_RE = re.compile(r"决策\s*[:：]\s*\**\s*(Adopt|Adapter|Fork|Build)\b")
 REUSE_ANCHOR_RE = re.compile(r"@[0-9a-fA-F]{7,40}|#L\d+")
 REUSE_NA_RE = re.compile(r"外部复用\s*[:：]\s*N/A")
 
 def _reuse_enforced_features(root=ROOT):
-    """只取 P>=187 行第 6 列（验收标准）的 spec/<feature>/；不可读返回 None。"""
-    try:
-        text = _read(os.path.join(root, "docs", "PROGRESS.md"))
-    except OSError:
-        return None
-    feats = set()
-    for ln in text.splitlines():
-        m = re.match(r"^\|\s*P-(\d{3})\s*\|", ln)
-        if not m or int(m.group(1)) < REUSE_MIN_P:
-            continue
-        cells = ln.split("|")
-        if len(cells) > 6:
-            feats.update(re.findall(r"spec/([a-z0-9-]+)/", cells[6]))
-    return feats
+    """P>=187 行「验收标准」列的 spec/<feature>/（表头定位）；返回 (features, None) / (None, 原因)。"""
+    # P-188 起：表头定位列位 + ID 宽容 P-\d{3,} + 表头不可解析 ⇒ P3（详见 dc6-hardening）
+    ...
 ```
 
 `_check_reuse_text` 的分支（R8 订正后）：
@@ -104,7 +92,7 @@ def _reuse_enforced_features(root=ROOT):
 |---|---|---|---|---|
 | F1 | P1 | 五节标题存在但正文为空 ⇒ 零违规 | 空节 fail-closed ⇒ P2 | `_check_reuse_text` + F44 |
 | F2 | P2 | 围栏 / HTML 注释内 N/A 短路；N/A 与五节并存未判红 | 剔围栏 / 注释后判定；并存 ⇒ P2 | `_check_reuse_text` + F45 / F46 |
-| F3 | P2 | 整行扫描追溯 P<187 旧 feature | 只取 PROGRESS 第 6 列 | `_reuse_enforced_features` + F42 |
+| F3 | P2 | 整行扫描追溯 P<187 旧 feature | 只取 PROGRESS 第 6 列（P-188 起随 P-188 改为表头定位，判据不变） | `_reuse_enforced_features` + F42 |
 | F4 | P2 | DEEP_REVIEW 批8 行提前称「已完成」 | 改「实施中」，验收后改「已完成」 | DEEP_REVIEW §5.1 |
 | F5 | P2 | V10~V14 无 fixture | 补 F44~F49；selftest 49 → 55/55 | selftest |
 | F6 | P3 | 引用不存在的 `REUSE_HEADING` / `REUSE_DECISIONS` | 改为实际常量 | 本文档 §1 / §2 |
@@ -119,11 +107,11 @@ def _reuse_enforced_features(root=ROOT):
 | # | 级别 | 发现 | 订正 | 落点 |
 |---|---|---|---|---|
 | R9-1 | P2 | 注释 / 围栏剔除只覆盖 N/A 判定，注释内五节可满足子节与锚点 / 词表检查 | 整文先剔除再解析；新增 F50；selftest 56/56 | `_check_reuse_text` |
-| R9-2 | P3 | 决策词兜底把「默认顺序」样板句当决策（模板自带该句） | 登记后续行动（CHECKLIST §11） | — |
+| R9-2 | P3 | 决策词兜底把「默认顺序」样板句当决策（模板自带该句） | 已实施（P-188：只认决策陈述行；F51 / F52 / F57） | `_check_reuse_text` |
 | R9-3 | P3 | 「社区不成熟」未落规范任一处 + CHECKLIST §5 锚点错位 | 落文 DESIGN §2 §11.3 / SPEC_PROCESS §11.3 / 模板 §11.3；锚点改指实落点 | 三处 |
 | R9-4 | P3 | CODE_WIKI 树 selftest 49/49 停旧 | 改 56/56 | CODE_WIKI |
 | R9-5 | P3 | pre-commit dc hook 标签停旧（实际无参调用已承载 DC6） | 头注 / name 改 DC1-DC6 | .pre-commit-config.yaml |
-| R9-6 | P3 | 作用域映射 cells[6] 硬编码、P≥1000 失配静默空转 | 登记后续行动（CHECKLIST §11） | — |
+| R9-6 | P3 | 作用域映射 cells[6] 硬编码、P≥1000 失配静默空转 | 已实施（P-188：表头定位 + ID 宽容 + 不可解析 P3；F53~F56） | `_reuse_enforced_features` |
 
 ## 11. 外部复用证据
 
