@@ -1,4 +1,4 @@
-# DC 契约校验器（DC1-DC5 + R7）——repo-local hook
+# DC 契约校验器（DC1-DC6 + R7）——repo-local hook（DC6 = P-187，无参调用即 ALL_CHECKS 全检）
 # 设计：spec/precommit-dc-validator/DESIGN.md §3.1（repo: local + language: system）
 # 安装：pre-commit install
 # 手动：pre-commit run dc-validator --all-files
@@ -9,7 +9,7 @@ repos:
       # P-179（P2-12）：全部 hook 走 hook_gate.py 包装——失败时把 verdict=fail 写入
       # 事件流（此前红灯被 pre-commit 吸收，gate 流系统性偏绿）；成功零副作用，退出码原样透传。
       - id: dc-validator
-        name: DC contract validator (DC1-DC5 + R7)
+        name: DC contract validator (DC1-DC6 + R7)
         entry: python scripts/hook_gate.py --name dc-validator -- python scripts/dc_validator.py
         language: system
         # 作用域收窄：排除 .arc（ARC 图存储，P-035 与 dc_validator 目录遍历排除同义）。

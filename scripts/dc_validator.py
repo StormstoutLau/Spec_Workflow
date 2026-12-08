@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""DC 契约校验器（DC1-DC5 + R7）——契约的机器可读定义。
+"""DC 契约校验器（DC1-DC6 + R7）——契约的机器可读定义。
 
-权威源：spec/doc-contract/PLAN.md §1 DC1-DC5（DC5 = v1.9 P-106）
+权威源：spec/doc-contract/PLAN.md §1 DC1-DC6（DC5 = v1.9 P-106；DC6 = v2.0 P-187）
        + adr/ADR-0007 D4/D5 + docs/ASSERTION_EVIDENCE_FRAMEWORK.md v1.4 R7。
 词表常量逐字符复制自 spec/precommit-dc-validator/DESIGN.md §6.3（I-4 单一真值源）。
 
@@ -45,6 +45,14 @@ FM_WINDOW = 10                          # DR-1：front-matter 围栏检测窗口
 TIER_PREFIXES = ("源项目·", "外部·", "本地工具·")   # DC3 档 2-4 标注前缀
 QUOTE_MARKERS = ("引文:", '"quote":')             # M5：引文行（源仓库路径空间）
 TEMPLATE_DIR = os.path.join("spec", "templates")  # DR-3：模板占位链接排除
+
+# --- DC6（P-187 / v2.0）：实施复用证据结构。只前向 P>=187；只验形态，不验论证为真 ---
+REUSE_MIN_P = 187
+REUSE_SUBS = ("外部方案扫描", "源码级锚点", "复用决策", "集成与回退", "验证锚点")
+REUSE_DECISION_RE = re.compile(r"\b(Adopt|Adapter|Fork|Build)\b")
+REUSE_DECISION_LINE_RE = re.compile(r"决策\s*[:：]\s*(Adopt|Adapter|Fork|Build)")
+REUSE_ANCHOR_RE = re.compile(r"@[0-9a-fA-F]{7,40}|#L\d+")
+REUSE_NA_RE = re.compile(r"外部复用\s*[:：]\s*N/A")
 
 UNPARSABLE = "UNPARSABLE"  # front-matter 存在但结构不可解析的哨兵
 
@@ -448,6 +456,172 @@ def check_version_refs(files, root=ROOT):
     return results
 
 
+# ---------------------------------------------------------------- DC6 复用证据
+
+def _md_sections(text):
+    """返回 (lines, heads)；heads = [[level, title, start, end]]，end 不含。"""
+    lines = text.splitlines()
+    heads = []
+    for i, ln in enumerate(lines):
+        m = re.match(r"^(#{2,6})\s+(.*)$", ln)
+        if m:
+            heads.append([len(m.group(1)), m.group(2).strip(), i, len(lines)])
+    for i, h in enumerate(heads):
+        end = len(lines)
+        for j in range(i + 1, len(heads)):
+            if heads[j][0] <= h[0]:
+                end = heads[j][2]
+                break
+        h[3] = end
+    return lines, heads
+
+
+def _reuse_enforced_features(root=ROOT):
+    """DC6 作用域：P>=REUSE_MIN_P 行的**第 6 列（验收标准）** spec/<feature>/ 链接。
+
+    只取第 6 列：依据列常引用上游旧 feature（A-33 实证），整行扫描会把历史
+    feature 追溯纳入，违背「只前向、历史零迁移」。列位以 PROGRESS 表头为准。
+    不可读返回 None。
+    """
+    try:
+        text = _read(os.path.join(root, "docs", "PROGRESS.md"))
+    except OSError:
+        return None
+    feats = set()
+    for ln in text.splitlines():
+        m = re.match(r"^\|\s*P-(\d{3})\s*\|", ln)
+        if not m or int(m.group(1)) < REUSE_MIN_P:
+            continue
+        cells = ln.split("|")
+        # [0]='' / [1]=ID / [2]=事项 / [3]=依据 / [4]=状态 / [5]=优先级 / [6]=验收标准
+        if len(cells) > 6:
+            feats.update(re.findall(r"spec/([a-z0-9-]+)/", cells[6]))
+    return feats
+
+
+def _check_reuse_text(f, text):
+    """DC6 单文件判据：§11 二形态（N/A + 理由 / 五节）。只验形态，不验论证为真。
+
+    R9 F1（P-187）：围栏与 HTML 注释内容不参与**任何**形态判定——注释内的五节
+    标题不得满足子节发现，注释/围栏内的锚点与词表不得满足内容检查（整文先剔除
+    再解析，与 N/A 判定同源，不留「N/A 判定剔除、内容检查不剔除」的半修态）。
+    """
+    doc = re.sub(r"<!--.*?-->", "", _strip_fences(text), flags=re.S)
+    lines, heads = _md_sections(doc)
+    main = next((h for h in heads if h[0] == 2 and "外部复用证据" in h[1]), None)
+    if main is None:
+        return [CheckResult("dc6", f, "P2",
+                            "缺 §11 外部复用证据（N/A + 理由，或五节完整形态；见 SPEC_PROCESS Step 5）")]
+    body = "\n".join(lines[main[2] + 1:main[3]])
+
+    subs = {}
+    for h in heads:
+        if main[2] < h[2] < main[3] and h[0] > main[0]:
+            for kw in REUSE_SUBS:
+                if kw in h[1] and kw not in subs:
+                    subs[kw] = "\n".join(lines[h[2] + 1:h[3]])
+
+    na = REUSE_NA_RE.search(body)
+    if na and subs:
+        return [CheckResult("dc6", f, "P2",
+                            "§11 形态并存：N/A 与五节同时存在（二选一）", main[2] + 1)]
+    if na:
+        rm = re.search(r"理由\s*[:：]\s*([^\n]+)", body)
+        reason = (rm.group(1).strip().rstrip("）) ") if rm else "")
+        if len(reason) < 4:
+            return [CheckResult("dc6", f, "P2",
+                                "N/A 缺理由（须写「外部复用: N/A（理由：…）」，理由非空）", main[2] + 1)]
+        return []
+
+    results = []
+    missing = [kw for kw in REUSE_SUBS if kw not in subs]
+    if missing:
+        results.append(CheckResult("dc6", f, "P2",
+                                   "§11 缺子节: %s（五节须齐全，或改用 N/A + 理由）"
+                                   % "、".join(missing), main[2] + 1))
+    empties = [kw for kw in REUSE_SUBS
+               if kw in subs and not any(ln.strip() for ln in subs[kw].splitlines())]
+    if empties:
+        results.append(CheckResult("dc6", f, "P2",
+                                   "§11 子节为空: %s（标题存在但无内容）" % "、".join(empties),
+                                   main[2] + 1))
+
+    b1 = subs.get("外部方案扫描", "")
+    if b1:
+        table = [ln for ln in b1.splitlines() if ln.strip().startswith("|")]
+        header = table[0] if table else ""
+        rows = [ln for ln in table if "---" not in ln]
+        if not header:
+            results.append(CheckResult("dc6", f, "P2", "§11.1 缺候选表"))
+        else:
+            for kw in ("许可证", "适配度"):
+                if kw not in header:
+                    results.append(CheckResult("dc6", f, "P2", "§11.1 表头缺「%s」" % kw))
+        if len(rows) < 3 and not ("单候选" in b1 and "理由" in b1):
+            results.append(CheckResult("dc6", f, "P2",
+                                       "§11.1 候选不足 2 个（或写「单候选」+「理由」）"))
+
+    b2 = subs.get("源码级锚点", "")
+    if b2:
+        if not REUSE_ANCHOR_RE.search(b2):
+            results.append(CheckResult("dc6", f, "P2",
+                                       "§11.2 缺源码锚点（repo@commit/path#Lx 或 #Lx）"))
+        if "复杂度" not in b2:
+            results.append(CheckResult("dc6", f, "P2", "§11.2 缺「复杂度」"))
+
+    b3 = subs.get("复用决策", "")
+    if b3:
+        dm = REUSE_DECISION_LINE_RE.search(b3) or REUSE_DECISION_RE.search(b3)
+        if not dm:
+            results.append(CheckResult("dc6", f, "P2",
+                                       "§11.3 缺决策词（Adopt / Adapter / Fork / Build）"))
+        elif dm.group(1) == "Build":
+            for kw in ("为何不用成熟方案", "代价"):
+                if kw not in b3:
+                    results.append(CheckResult("dc6", f, "P2",
+                                               "§11.3 Build 缺「%s」" % kw))
+        if "拒绝" in b3:
+            for kw in ("拒绝理由", "代价"):
+                if kw not in b3:
+                    results.append(CheckResult("dc6", f, "P2",
+                                               "§11.3 被拒候选缺「%s」" % kw))
+
+    b4 = subs.get("集成与回退", "")
+    if b4:
+        for kw in ("回退", "升级路径"):
+            if kw not in b4:
+                results.append(CheckResult("dc6", f, "P2", "§11.4 缺「%s」" % kw))
+
+    b5 = subs.get("验证锚点", "")
+    if b5 and not any(k in b5.lower() for k in ("golden vector", "上游测试", "补丁清单")):
+        results.append(CheckResult("dc6", f, "P2",
+                                   "§11.5 缺验证锚点（golden vector / 上游测试 / 补丁清单）"))
+    return results
+
+
+def check_reuse(files, root=ROOT, enforced=None):
+    """DC6：只对 P>=187 的 feature IMPLEMENTATION.md 生效；templates 排除。"""
+    if enforced is None:
+        enforced = _reuse_enforced_features(root)
+        if enforced is None:
+            return [CheckResult("dc6", "-", "P3",
+                                "DC6 未执行：PROGRESS 不可读（诚实降级，不伪装通过）")]
+    results = []
+    for f in files:
+        norm = f.replace("\\", "/")
+        if norm.startswith("spec/templates/"):
+            continue
+        m = re.match(r"^spec/([a-z0-9-]+)/IMPLEMENTATION\.md$", norm)
+        if not m or m.group(1) not in enforced:
+            continue
+        try:
+            text = _read(os.path.join(root, f))
+        except OSError:
+            continue  # 不可读归 DC1（F7 先例）
+        results += _check_reuse_text(f, text)
+    return results
+
+
 # ---------------------------------------------------------------- M1 CLI
 
 # 目录排除（M1）。`.arc` = ARC 图存储（P-035，同 `.git` 先例）。
@@ -498,21 +672,24 @@ def run_checks(files, checks, root=ROOT):
         results += check_namespace(gather_md_files(root), root)
     if "version_ref" in checks:
         results += check_version_refs(gather_md_files(root), root)   # I-6：全仓，不受 staged 子集限制
+    if "reuse" in checks:
+        results += check_reuse(files, root)                          # DC6：只前向 P>=187
     return results
 
 
-ALL_CHECKS = ("frontmatter", "namespace", "counting", "links", "version_ref")
+ALL_CHECKS = ("frontmatter", "namespace", "counting", "links", "version_ref", "reuse")
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    ap = argparse.ArgumentParser(prog="dc_validator", description="DC 契约校验器（DC1-DC4 + R7）")
+    ap = argparse.ArgumentParser(prog="dc_validator", description="DC 契约校验器（DC1-DC6 + R7）")
     ap.add_argument("--check-all", action="store_true", help="全部检查（默认）")
     ap.add_argument("--check-frontmatter", action="store_true", help="DC1 七字段 + DC2 词表")
     ap.add_argument("--check-namespace", action="store_true", help="DC4 id 全仓唯一")
     ap.add_argument("--check-counting", action="store_true", help="R7 计数 = 机械重数")
     ap.add_argument("--check-links", action="store_true", help="DC3 档 1 相对链接")
     ap.add_argument("--check-version-ref", action="store_true", help="DC5 版本引用一致性（全仓）")
+    ap.add_argument("--check-reuse", action="store_true", help="DC6 实施复用证据结构（只前向 P>=187）")
     ap.add_argument("--selftest", action="store_true", help="内嵌自测（IMPLEMENTATION §8.1）")
     ap.add_argument("files", nargs="*", help="目标 .md（缺省 = 全仓；pre-commit 传入 staged 列表）")
     args = ap.parse_args(argv)
@@ -787,6 +964,149 @@ def run_selftest():
         f33 = w("f33.md", FM_OK + "\n```\n> **基于设计**: [DESIGN.md](./tgt27.md) v9.9\n```\n")
         r = check_version_refs([f33], root=tmp)
         expect(len(r) == 0, "F33 围栏内示例不触发")
+
+        # --- P-187 DC6：实施复用证据结构（只前向 P>=187；只验形态） ---
+        f34 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK)
+        r = check_reuse([f34], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "外部复用证据" in x.message for x in r),
+               "F34 DC6 缺 §11 报 P2")
+
+        na_ok = FM_OK + "\n## 11. 外部复用证据\n\n> 外部复用: N/A（理由：本批零外部依赖）\n"
+        f35 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), na_ok)
+        r = check_reuse([f35], root=tmp, enforced={"feat"})
+        expect(len(r) == 0, "F35 DC6 N/A + 理由 零违规")
+
+        na_bad = FM_OK + "\n## 11. 外部复用证据\n\n> 外部复用: N/A（理由：）\n"
+        f36 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), na_bad)
+        r = check_reuse([f36], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "N/A 缺理由" in x.message for x in r),
+               "F36 DC6 N/A 无理由报 P2")
+
+        reuse_ok_body = (
+            "\n## 11. 外部复用证据\n\n"
+            "### 11.1 外部方案扫描\n\n"
+            "| 仓库/包 | 版本或 commit | 许可证 | 维护状态 | 成熟度证据 | 适配度 |\n"
+            "|---|---|---|---|---|---|\n"
+            "| a/b | v1.2.3 | MIT | active | 10k stars | 高 |\n"
+            "| c/d | abc1234 | Apache-2.0 | active | 5k stars | 中 |\n\n"
+            "### 11.2 算法/源码级锚点\n\n"
+            "- a/b@abc1234/path/to.py#L10-L20；复杂度 O(n log n)\n\n"
+            "### 11.3 复用决策\n\n"
+            "决策: Adopt（默认顺序 Adopt → Adapter → Fork → Build）\n"
+            "拒绝候选: c/d —— 拒绝理由：许可证不兼容；代价：迁移 2 天\n\n"
+            "### 11.4 集成与回退\n\n"
+            "- 版本 pin；失败回退到内置实现；升级路径：minor 跟随\n\n"
+            "### 11.5 验证锚点\n\n"
+            "- 复用上游测试 + golden vector\n")
+        f37 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + reuse_ok_body)
+        r = check_reuse([f37], root=tmp, enforced={"feat"})
+        expect(len(r) == 0, "F37 DC6 五节合规 零违规")
+
+        miss_sub = reuse_ok_body.replace(
+            "### 11.4 集成与回退\n\n- 版本 pin；失败回退到内置实现；升级路径：minor 跟随\n\n", "")
+        f38 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + miss_sub)
+        r = check_reuse([f38], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "集成与回退" in x.message for x in r),
+               "F38 DC6 缺子节报 P2（列缺失项）")
+
+        build_bad = reuse_ok_body.replace(
+            "决策: Adopt（默认顺序 Adopt → Adapter → Fork → Build）", "决策: Build")
+        f39 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + build_bad)
+        r = check_reuse([f39], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "为何不用成熟方案" in x.message for x in r),
+               "F39 DC6 Build 缺「为何不用成熟方案」报 P2")
+
+        f40 = w(os.path.join("spec", "old", "IMPLEMENTATION.md"), FM_OK)
+        r = check_reuse([f40], root=tmp, enforced={"feat"})
+        expect(len(r) == 0, "F40 DC6 只前向：非作用域 feature skip")
+
+        f41 = w(os.path.join("spec", "templates", "IMPLEMENTATION.md"), FM_OK)
+        r = check_reuse([f41], root=tmp, enforced={"templates"})
+        expect(len(r) == 0, "F41 DC6 templates 排除")
+
+        one_cand = reuse_ok_body.replace(
+            "| c/d | abc1234 | Apache-2.0 | active | 5k stars | 中 |\n", "")
+        f42 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + one_cand)
+        r = check_reuse([f42], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "候选不足 2 个" in x.message for x in r),
+               "F42 DC6 单候选无理由报 P2")
+
+        no_anchor = reuse_ok_body.replace(
+            "- a/b@abc1234/path/to.py#L10-L20；复杂度 O(n log n)",
+            "- 复杂度 O(n log n)（锚点缺失）")
+        f43 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + no_anchor)
+        r = check_reuse([f43], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "源码锚点" in x.message for x in r),
+               "F43 DC6 锚点缺失报 P2")
+
+        # F44-F49：R8 订正（空子节 fail-open / 围栏 N/A / 形态并存 / Build 代价 / 拒绝代价 / 表头）
+        empty_subs = ("\n## 11. 外部复用证据\n\n"
+                      "### 11.1 外部方案扫描\n\n### 11.2 算法/源码级锚点\n\n"
+                      "### 11.3 复用决策\n\n### 11.4 集成与回退\n\n### 11.5 验证锚点\n")
+        f44 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + empty_subs)
+        r = check_reuse([f44], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "子节为空" in x.message for x in r),
+               "F44 DC6 五节空标题报 P2（空节 fail-closed）")
+
+        fenced_na = ("\n## 11. 外部复用证据\n\n```\n> 外部复用: N/A（理由：示例）\n```\n")
+        f45 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + fenced_na)
+        r = check_reuse([f45], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "缺子节" in x.message for x in r),
+               "F45 DC6 围栏内 N/A 不短路（按完整形态判）")
+
+        coexist = reuse_ok_body.replace(
+            "\n## 11. 外部复用证据\n\n",
+            "\n## 11. 外部复用证据\n\n> 外部复用: N/A（理由：示例理由）\n\n")
+        f46 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + coexist)
+        r = check_reuse([f46], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "形态并存" in x.message for x in r),
+               "F46 DC6 N/A 与五节并存报 P2")
+
+        build_no_cost = reuse_ok_body.replace(
+            "决策: Adopt（默认顺序 Adopt → Adapter → Fork → Build）",
+            "决策: Build\n为何不用成熟方案：性能基准").replace(
+            "拒绝候选: c/d —— 拒绝理由：许可证不兼容；代价：迁移 2 天\n", "")
+        f47 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + build_no_cost)
+        r = check_reuse([f47], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "Build 缺「代价」" in x.message for x in r),
+               "F47 DC6 Build 缺「代价」报 P2")
+
+        reject_no_cost = reuse_ok_body.replace("拒绝理由：许可证不兼容；代价：迁移 2 天",
+                                               "拒绝理由：许可证不兼容")
+        f48 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + reject_no_cost)
+        r = check_reuse([f48], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "被拒候选缺「代价」" in x.message for x in r),
+               "F48 DC6 被拒候选缺「代价」报 P2")
+
+        header_no_license = reuse_ok_body.replace(
+            "| 仓库/包 | 版本或 commit | 许可证 | 维护状态 | 成熟度证据 | 适配度 |",
+            "| 仓库/包 | 版本或 commit | 维护状态 | 成熟度证据 | 适配度 |")
+        f49 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + header_no_license)
+        r = check_reuse([f49], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "表头缺「许可证」" in x.message for x in r),
+               "F49 DC6 候选表头缺「许可证」报 P2")
+
+        # F50：R9 订正——五节整体留在 HTML 注释内不得满足子节发现与内容检查（fail-open 封堵）
+        commented_subs = ("\n## 11. 外部复用证据\n\n"
+                          "<!--\n"
+                          "### 11.1 外部方案扫描\n\n"
+                          "| 仓库/包 | 版本或 commit | 许可证 | 维护状态 | 成熟度证据 | 适配度 |\n"
+                          "|---|---|---|---|---|---|\n"
+                          "| a/b | @abc1234 | Apache-2.0 | active | 5k stars | 中 |\n"
+                          "| c/d | @def5678 | MIT | active | 3k stars | 中 |\n\n"
+                          "### 11.2 算法/源码级锚点\n\n"
+                          "- a/b@abc1234/path/to.py#L10-L20；复杂度 O(n log n)\n\n"
+                          "### 11.3 复用决策\n\n"
+                          "决策: Adopt\n\n"
+                          "### 11.4 集成与回退\n\n"
+                          "- 版本 pin；失败回退：revert；升级路径：minor 跟随\n\n"
+                          "### 11.5 验证锚点\n\n"
+                          "- golden vector：上游 tests/golden/\n"
+                          "-->")
+        f50 = w(os.path.join("spec", "feat", "IMPLEMENTATION.md"), FM_OK + commented_subs)
+        r = check_reuse([f50], root=tmp, enforced={"feat"})
+        expect(any(x.severity == "P2" and "缺子节" in x.message for x in r),
+               "F50 DC6 五节整体在 HTML 注释内报 P2（R9 F1：注释不参与判定）")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

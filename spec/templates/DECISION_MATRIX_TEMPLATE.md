@@ -25,6 +25,8 @@ upstream: null
 
 > 三条**任一不满足** ⇒ **不启用矩阵**，改为「先做再改 + 记录决策」。
 
+> **复用决策（Adopt / Adapter / Fork / Build）不在本矩阵内**：权威形态见 [IMPLEMENTATION_TEMPLATE §11](./IMPLEMENTATION_TEMPLATE.md)（`dc_validator` DC6 校验）；本矩阵只承载 Type-1 多方案七维取证，两者不互相替代。
+
 ## 1. 矩阵本体
 
 > **填格规则**：每格 = `评估（证据等级 E?；读数日期 YYYY-MM-DD）`。
