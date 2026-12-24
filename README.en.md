@@ -69,7 +69,7 @@ Spec_Workflow/
 ├── SPEC_PROCESS.md            # Process constitution: 10 steps + 6 rules + ADD + forensics
 ├── AGENTS.md                  # Behavior-alignment bridge for agents entering the repo
 ├── CODE_WIKI.md               # Full-repository wiki
-├── adr/                       # Architecture decision records ×8 (ADR-0004–0011, all accepted)
+├── adr/                       # Architecture decision records ×9 (ADR-0004–0012, all accepted)
 ├── docs/
 │   ├── PROGRESS.md            # Task registry (source of truth for P-level tasks)
 │   ├── CONSOLE.md             # Project console (purely derived view, refreshed on commit)
@@ -102,7 +102,7 @@ Optional: `docs/ASSERTION_EVIDENCE_FRAMEWORK.md` for assertion grading during St
 |----------|------|
 | [SPEC_PROCESS.md](SPEC_PROCESS.md) | Process constitution: the single authoritative entry point |
 | [CODE_WIKI.md](CODE_WIKI.md) | Wiki: module responsibilities + dependencies + lessons-learned case library |
-| [adr/](adr/) | Eight ADRs: heterogeneity / evidence binding / authority / contract / gates / discoveries |
+| [adr/](adr/) | Nine ADRs: heterogeneity / evidence binding / authority / contract / gates / discoveries / A-E1 variant |
 | [docs/ASSERTION_EVIDENCE_FRAMEWORK.md](docs/ASSERTION_EVIDENCE_FRAMEWORK.md) | A/B/C grading + asymmetric configuration + double-blind rederivation |
 | [docs/M7_EVIDENCE_LOG.md](docs/M7_EVIDENCE_LOG.md) | Self-verification evidence ledger |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Task registry: source of truth for P-level tasks |

@@ -69,7 +69,7 @@ Spec_Workflow/
 ├── SPEC_PROCESS.md            # 流程宪法：10 步 + 6 规则 + ADD + 取证矩阵
 ├── AGENTS.md                  # agent 工具进仓的行为对齐桥
 ├── CODE_WIKI.md               # 全仓详解 wiki
-├── adr/                       # 架构决策记录 ×8（ADR-0004~0011，全 accepted）
+├── adr/                       # 架构决策记录 ×9（ADR-0004~0012，全 accepted）
 ├── docs/
 │   ├── PROGRESS.md            # 待办登记（P 级任务真值源）
 │   ├── CONSOLE.md             # 项目控制台（纯派生视图，提交即刷新）
@@ -102,7 +102,7 @@ Spec_Workflow/
 |------|------|
 | [SPEC_PROCESS.md](SPEC_PROCESS.md) | 流程宪法：唯一权威入口 |
 | [CODE_WIKI.md](CODE_WIKI.md) | 全仓 wiki：模块职责 + 依赖 + 历史教训案例库 |
-| [adr/](adr/) | 八份 ADR：异质性 / 证据绑定 / 权威源 / 文档契约 / 门禁 / 发现日志 |
+| [adr/](adr/) | 九份 ADR：异质性 / 证据绑定 / 权威源 / 文档契约 / 门禁 / 发现日志 / A-E1 变体 |
 | [docs/ASSERTION_EVIDENCE_FRAMEWORK.md](docs/ASSERTION_EVIDENCE_FRAMEWORK.md) | 断言 A/B/C 分级 + 不对称配置 + 双盲重推导 |
 | [docs/M7_EVIDENCE_LOG.md](docs/M7_EVIDENCE_LOG.md) | 方法论实证数据账本 |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | 待办登记：P 级任务真值源 |

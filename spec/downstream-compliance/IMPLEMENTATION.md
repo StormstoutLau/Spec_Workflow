@@ -3,7 +3,7 @@
 ---
 id: downstream-compliance-IMPLEMENTATION
 type: design
-version: 1.1
+version: 1.2
 status: draft
 date: 2026-09-29
 depends: [downstream-compliance-DESIGN, downstream-compliance-RESEARCH]
@@ -121,6 +121,10 @@ def is_excluded(rel):
 - **不写消费仓**：含判定表（I-5）；`--emit-table` 只写 stdout；
 - **不代裁定**：J-3 只报「有差异 / 已记录 / 未记录」，**不判**该差异是否可接受；
 - **未做**：J-5（结构化差异，仅版本号外的内容比对）登记为 H1；跨机路径可移植性未处理（不可达即 exit 2）。
+
+## 11. 外部复用证据
+
+> 外部复用: N/A（理由：本 feature 为仓内下游符合性检查器与判定表三列格式（ADR-0006 决策 5/6 落地）；P-190 受理 ADR-0012 仅因 PROGRESS 行声明本 feature 进入 DC6 作用域而补记本节，未引入外部依赖、上游代码、协议或第三方服务）
 
 ---
 
