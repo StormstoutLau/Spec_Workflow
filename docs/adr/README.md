@@ -14,6 +14,7 @@
 | [ADR-0009](../../adr/ADR-0009-discoveries-log-mechanism.md) | Discoveries 发现日志机制——学习回路"事故→规则"的载体 | accepted（2026-08-17） | 三态索引 + Step 2/10 双集成点；DIS-008 首登 |
 | [ADR-0010](../../adr/ADR-0010-lazy-loading-architecture-gate.md) | 懒加载架构原则——Layer-0/Layer-1 分层作为候选吸收的强制门禁 | accepted（2026-09-08，用户确认） | 候选吸收三问（放哪层/激活条件/零副作用）+ 与 D6 互补防过重 |
 | [ADR-0011](../../adr/ADR-0011-step-gate-trigger-dependency-and-theatrical-decision.md) | step-gate 未生效排查——触发依赖与表演性决策软肋 + 社区解法映射 | accepted（2026-09-09，用户裁决 A+C 组合收口） | P-021/022/023 三连批决策链缺失根因诊断 + 决策 = A+C 组合（B 排除暂缓）；A 已落地（step-enforce，P-024）/ C 已落地（verify-anchor，P-025）；2026-09-11 **v1.8 追记**（存量缺失 5 条 session 回溯补建）；2026-09-29 **v1.9 追记**（P-052 版本声称订正：P-025 实施行 v1.4.0 → v1.3.0） |
+| [ADR-0012](../../adr/ADR-0012-assertion-a-e1-local-replayable-variant.md) | A 类断言「本机可复算（A-E1）」变体——C-5 裁决请求（下游消费仓 finance2kg 提出） | accepted（2026-12-24，P-190 受理：Q1 是 / Q2 三要素为界 / Q3 是） | 定义 A-E1 三要素（复算协议 + 固定环境 + 内容锚，齐备才可标 E1）；AEF v1.5.0 §1.1 + SPEC_PROCESS v1.8.2 E1 行；ADR-0006 附录 A RF-002（计入）；R1 转 Layer-1 待办 |
 
 ## 编号空间登记
 
